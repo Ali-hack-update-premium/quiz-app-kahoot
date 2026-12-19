@@ -7,6 +7,7 @@ const { config } = require('./config');
 const { router: authRouter, requireAdmin, isAdminCookieHeader, cookieMiddleware } = require('./auth');
 const { expressErrorHandler, installProcessHandlers, logError } = require('./logger');
 const { localOnly, isLocalRequest, lanAddress, buildPublicBaseUrl } = require('./network');
+const { createBrandingStore } = require('./branding');
 
 installProcessHandlers();
 
@@ -27,6 +28,19 @@ app.use(cookieMiddleware);
 app.use('/assets', express.static(path.join(__dirname, '..', 'public', 'assets')));
 app.use('/shared', express.static(path.join(__dirname, '..', 'public', 'shared')));
 app.use('/backgrounds', express.static(path.join(__dirname, '..', 'data', 'backgrounds')));
+
+// --- Theme and branding: one file (branding.json) drives every page. Public, because players need it too.
+const branding = createBrandingStore(undefined, (msg) => logError(new Error(msg), 'branding'));
+app.get('/theme.css', (req, res) => {
+  const b = branding.get();
+  res.set('Cache-Control', 'no-cache'); // always revalidate, so edits to branding.json show after a refresh
+  res.set('ETag', `"${b.etag}"`);
+  res.type('text/css').send(b.css);
+});
+app.get('/api/branding', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(branding.get().publicData);
+});
 
 // --- Admin auth API
 app.use('/api/admin', adminGate, authRouter);
@@ -79,4 +93,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, server, io, publicBaseUrl: () => buildPublicBaseUrl(config, lanAddress(config)) };
+module.exports = { app, server, io, branding, publicBaseUrl: () => buildPublicBaseUrl(config, lanAddress(config)) };

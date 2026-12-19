@@ -10,6 +10,7 @@ const TEST_PASSWORD = 'correct-horse-battery';
 
 process.env.QUIZ_DATA_DIR = path.join(root, 'data');
 process.env.QUIZ_CONFIG_PATH = path.join(root, 'config.json');
+process.env.QUIZ_BRANDING_PATH = path.join(root, 'branding.json'); // does not exist until a test writes it, so defaults apply
 
 const { hashPassword } = require('../server/password');
 fs.writeFileSync(
