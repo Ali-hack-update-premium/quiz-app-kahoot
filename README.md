@@ -112,7 +112,20 @@ Players join from phones on the same Wi-Fi, so the OS firewall must allow the ch
 
 Admin login is rate limited: 5 wrong passwords lock the client out for 15 minutes.
 
+## Quiz Designer
+
+Open `/admin/` and choose **New quiz**.
+
+- **Title** is also the file name: `data/templates/<Title>.txt` (plain JSON, easy to back up or copy to another computer).
+- **Quiz language** (English, German, Arabic) decides the language of the player screens. Arabic switches players to right-to-left.
+- **Questions** are Multiple Choice (2 to 6 answers, one or more correct) or True/False. Time limit is 5 to 300 seconds (default 20); weight is 1 to 1000 (default 10). Question and answer text can be formatted in the admin editor; players see plain text.
+- **Background**: upload a JPG, PNG or WebP (max 5 MB), or use the default.
+- **Save and preview** opens the quiz as players will see it (3 second big question, then answers with a countdown, then the correct answers). No session is needed. Use Previous, Replay and Next to move around.
+- Ctrl+S saves. Leaving with unsaved changes asks first.
+
 ## Tests
+
+Run `npm test`. Tests that drive a real browser (`test/ui.test.js`) need Chrome or Edge installed and skip themselves otherwise; set `CHROME_PATH` to use a specific browser.
 
 Run `npm test`. Tests use Node's built-in test runner and a throwaway data folder and config (see `support/env.js`), so they never touch your real quizzes, sessions or password. Every milestone adds its own tests in `test/`.
 

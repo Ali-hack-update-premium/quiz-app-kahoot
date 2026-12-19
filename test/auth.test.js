@@ -74,7 +74,7 @@ test('a valid session reaches the admin page and the admin API', async () => {
   const cookie = await loginOk();
   const page = await fetch(`${base}/admin/`, { headers: { Cookie: cookie, Accept: 'text/html' } });
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Admin/);
+  assert.match(await page.text(), /Quizzes/);
   const me = await fetch(`${base}/api/admin/me`, { headers: { Cookie: cookie, Accept: 'application/json' } });
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { admin: true });

@@ -46,6 +46,13 @@ app.get('/theme.css', (req, res) => {
   res.set('ETag', `"${b.etag}"`);
   res.type('text/css').send(b.css);
 });
+// Browsers ask for /favicon.ico on their own. Send them to the branded icon, or answer quietly when there is none.
+app.get('/favicon.ico', (req, res) => {
+  const icon = branding.get().publicData.favicon;
+  if (icon) return res.redirect(302, icon);
+  res.status(204).end();
+});
+
 app.get('/api/branding', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.json(branding.get().publicData);
