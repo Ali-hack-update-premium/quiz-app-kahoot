@@ -73,6 +73,17 @@ test('express handler returns 4xx messages to the client without logging them', 
   assert.equal(store.listErrors().length, 0);
 });
 
+test('express handler passes validation details and codes to the client for 4xx errors only', () => {
+  const details = [{ field: 'title', message: 'Enter a quiz title.' }];
+  const res = fakeRes();
+  expressErrorHandler(Object.assign(new Error('Problems'), { status: 400, details, code: 'invalid' }), { method: 'POST', originalUrl: '/q' }, res, () => {});
+  assert.deepEqual(res.body, { error: 'Problems', details, code: 'invalid' });
+
+  const res500 = fakeRes();
+  expressErrorHandler(Object.assign(new Error('Boom'), { status: 500, details, code: 'internal' }), { method: 'GET', originalUrl: '/q' }, res500, () => {});
+  assert.deepEqual(res500.body, { error: 'Internal server error' });
+});
+
 test('express handler passes the error on when the response was already started', () => {
   const res = fakeRes();
   res.headersSent = true;

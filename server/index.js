@@ -8,6 +8,10 @@ const { router: authRouter, requireAdmin, isAdminCookieHeader, cookieMiddleware 
 const { expressErrorHandler, installProcessHandlers, logError } = require('./logger');
 const { localOnly, isLocalRequest, lanAddress, buildPublicBaseUrl } = require('./network');
 const { createBrandingStore } = require('./branding');
+const templatesRouter = require('./routes/templates');
+const backgroundsRouter = require('./routes/backgrounds');
+const { pruneOrphans } = require('./quiz/backgrounds');
+const files = require('./storage/files');
 
 installProcessHandlers();
 
@@ -16,6 +20,11 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.disable('x-powered-by');
+// Browsers must trust the declared type of uploaded files (backgrounds) and never guess a script type.
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
 // A tunnel (cloudflared, ngrok) runs on this machine and connects from loopback. Trust only that hop,
 // so req.secure follows X-Forwarded-Proto but visitors cannot fake their address.
 app.set('trust proxy', 'loopback');
@@ -27,7 +36,7 @@ app.use(cookieMiddleware);
 // --- Public: logo, default background and shared assets (players need these)
 app.use('/assets', express.static(path.join(__dirname, '..', 'public', 'assets')));
 app.use('/shared', express.static(path.join(__dirname, '..', 'public', 'shared')));
-app.use('/backgrounds', express.static(path.join(__dirname, '..', 'data', 'backgrounds')));
+app.use('/backgrounds', express.static(files.DIRS.backgrounds)); // follows the configured data folder
 
 // --- Theme and branding: one file (branding.json) drives every page. Public, because players need it too.
 const branding = createBrandingStore(undefined, (msg) => logError(new Error(msg), 'branding'));
@@ -44,6 +53,10 @@ app.get('/api/branding', (req, res) => {
 
 // --- Admin auth API
 app.use('/api/admin', adminGate, authRouter);
+
+// --- Quiz designer API
+app.use('/api/admin/templates', adminGate, requireAdmin, templatesRouter);
+app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet
 app.use('/admin/vendor/quill', adminGate, requireAdmin, express.static(path.join(__dirname, '..', 'node_modules', 'quill', 'dist')));
@@ -78,6 +91,11 @@ io.of('/admin').use((socket, next) => {
 });
 
 if (require.main === module) {
+  try {
+    pruneOrphans(); // remove background images that were uploaded but never used in a quiz
+  } catch (err) {
+    logError(err, 'startup');
+  }
   server.listen(config.port, '0.0.0.0', () => {
     const lan = lanAddress(config);
     console.log('Quiz app running.');

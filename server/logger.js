@@ -30,7 +30,10 @@ function expressErrorHandler(err, req, res, next) {
     logError(err, 'http', { method: req.method, url: req.originalUrl });
   }
   if (res.headersSent) return next(err);
-  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+  const body = { error: status >= 500 ? 'Internal server error' : err.message };
+  if (status < 500 && err.details) body.details = err.details; // lists of validation problems for the admin to read
+  if (status < 500 && err.code) body.code = err.code;
+  res.status(status).json(body);
 }
 
 // Wraps a socket event handler so exceptions are logged instead of crashing.
