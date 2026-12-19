@@ -13,10 +13,13 @@ test('every language has exactly the same keys as English', () => {
   }
 });
 
+const SAME_IN_GERMAN = new Set(['feedback', 'reportQuiz']); // used as an English loanword in German
+
 test('no translation is empty or just a copy of the English text (except placeholders)', () => {
   for (const lang of ['de', 'ar']) {
     for (const [key, value] of Object.entries(I18n.STRINGS[lang])) {
       assert.ok(typeof value === 'string' && value.trim() !== '', `${lang}.${key} is empty`);
+      if (lang === 'de' && SAME_IN_GERMAN.has(key)) continue;
       if (!/^\{n\}/.test(I18n.STRINGS.en[key]) && !/\{n\}[a-z ]*$/.test(I18n.STRINGS.en[key])) {
         assert.notEqual(value, I18n.STRINGS.en[key], `${lang}.${key} is still English`);
       }

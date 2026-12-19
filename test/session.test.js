@@ -45,9 +45,9 @@ test('names must be 1 to 20 characters and text', () => {
   assert.equal(cleanName('😀'.repeat(20)), '😀'.repeat(20)); // counted as characters, not code units
 });
 test('avatar keeps only a hat id and hex colors', () => {
-  assert.deepEqual(cleanAvatar({ hat: 'party', hatColor: '#FF0000', hatColor2: 'red', evil: '<script>' }), { hat: 'party', hatColor: '#ff0000', hatColor2: null });
-  assert.deepEqual(cleanAvatar({ hat: '<img onerror>' }), { hat: 'none', hatColor: null, hatColor2: null });
-  assert.deepEqual(cleanAvatar(null), { hat: 'none', hatColor: null, hatColor2: null });
+  assert.deepEqual(cleanAvatar({ hat: 'party', hatColor: '#FF0000', hatColor2: 'red', evil: '<script>' }), { hat: 'party', pattern: 'plain', hatColor: '#ff0000', hatColor2: null });
+  assert.deepEqual(cleanAvatar({ hat: '<img onerror>' }), { hat: 'none', pattern: 'plain', hatColor: null, hatColor2: null });
+  assert.deepEqual(cleanAvatar(null), { hat: 'none', pattern: 'plain', hatColor: null, hatColor2: null });
 });
 
 // ---------- joining

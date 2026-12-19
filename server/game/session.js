@@ -31,12 +31,13 @@ function cleanName(input) {
   return name;
 }
 
-// Only simple, known-safe fields are kept: a hat id and up to two colors.
+// Only simple, known-safe fields are kept: a hat id, a pattern id and up to two colors.
 function cleanAvatar(input) {
   const a = input && typeof input === 'object' ? input : {};
   const hex = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null);
   return {
     hat: typeof a.hat === 'string' && /^[a-z0-9_-]{1,24}$/.test(a.hat) ? a.hat : 'none',
+    pattern: typeof a.pattern === 'string' && /^[a-z0-9_-]{1,24}$/.test(a.pattern) ? a.pattern : 'plain',
     hatColor: hex(a.hatColor),
     hatColor2: hex(a.hatColor2),
   };
