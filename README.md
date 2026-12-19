@@ -112,3 +112,33 @@ Admin login is rate limited: 5 wrong passwords lock the client out for 15 minute
 ## Tests
 
 Run `npm test`. Tests use Node's built-in test runner and a throwaway data folder and config (see `support/env.js`), so they never touch your real quizzes, sessions or password. Every milestone adds its own tests in `test/`.
+
+## Opening the quiz to players on any network (tunnel)
+
+By default only devices on the same network can join. A tunnel gives your local app a public `https://` address, so players can scan the QR code from anywhere. The app keeps running on your computer, and the tunnel must run on the same computer.
+
+### Quick start: Cloudflare quick tunnel (free, no account)
+
+1. Install `cloudflared` (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
+2. Start the tunnel: `cloudflared tunnel --url http://localhost:3000`. It prints an address like `https://random-words.trycloudflare.com`.
+3. Start the app with that address:
+   - macOS/Linux: `PUBLIC_BASE_URL=https://random-words.trycloudflare.com npm start`
+   - Windows PowerShell: `$env:PUBLIC_BASE_URL="https://random-words.trycloudflare.com"; npm start`
+   - Windows cmd: `set PUBLIC_BASE_URL=https://random-words.trycloudflare.com && npm start`
+
+The address changes every time you start the tunnel, so repeat step 2 and 3 before each quiz.
+
+### Stable address: Cloudflare named tunnel (needs a free account and a domain)
+
+Create the tunnel once (`cloudflared tunnel login`, `cloudflared tunnel create quiz`, `cloudflared tunnel route dns quiz quiz.yourdomain.com`), point its ingress at `http://localhost:3000`, run it with `cloudflared tunnel run quiz`, and set `"publicBaseUrl": "https://quiz.yourdomain.com"` in `config.json`. Then you only need `npm start`.
+
+### ngrok
+
+Run `ngrok http 3000`, then start the app with `PUBLIC_BASE_URL` set to the `https://` address ngrok shows (free addresses change each time).
+
+### Security notes
+
+- The admin pages, admin API and live admin connection only answer to this computer and your local network. Internet visitors get a "Not found" page, even with the right password. Open the admin at `http://localhost:3000/admin/` on the computer running the app. Setting `"adminLocalOnly": false` in `config.json` removes this protection, so only do that with a very strong admin password.
+- Wrong-password lockouts are tracked per visitor, not per tunnel.
+- The admin cookie is marked `Secure` automatically when the connection uses HTTPS.
+- Stop the tunnel when the quiz is over; the app is only reachable from the internet while it runs.
