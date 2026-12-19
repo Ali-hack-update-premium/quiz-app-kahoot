@@ -160,3 +160,21 @@ Run `ngrok http 3000`, then start the app with `PUBLIC_BASE_URL` set to the `htt
 - Wrong-password lockouts are tracked per visitor, not per tunnel.
 - The admin cookie is marked `Secure` automatically when the connection uses HTTPS.
 - Stop the tunnel when the quiz is over; the app is only reachable from the internet while it runs.
+
+## Theme and branding
+
+Everything visual is controlled from one file: `branding.json` in the project root. Edit it, save, and refresh the browser. No restart is needed. If you make a mistake (bad JSON, an invalid color), the app keeps the last good settings or the default for that value, and logs a warning in the error log.
+
+| Key | What it does |
+|---|---|
+| `appName`, `tagline` | Name shown in headers and page titles, and an optional line under it |
+| `logo`, `favicon` | Paths such as `/assets/logo.png` (put the file in `public/assets/`). `null` hides them |
+| `defaultBackground` | Quiz background used when a quiz has none of its own. `null` for a plain color |
+| `theme` | `auto` (follows the device light/dark setting), `light` or `dark` |
+| `colors.light`, `colors.dark` | `bg`, `card`, `text`, `muted`, `border`, `accent`, `accentText`, `error`, `success`, `overlay` (hex, `rgb()`, `hsl()` or a color name) |
+| `answerColors` | 2 to 8 colors for the answer buttons |
+| `radius` | Corner roundness, e.g. `14px` |
+| `fonts.latin`, `fonts.arabic` | Font stacks for Latin/German and Arabic text |
+| `fontFaces` | Your own font files, e.g. `{ "family": "Cairo", "src": "/assets/fonts/cairo.woff2", "weight": "400 700" }`. Works offline |
+
+How it works: the server turns `branding.json` into `/theme.css` (CSS variables) and `/api/branding`. Every page loads `/theme.css`, `/shared/base.css` and `/shared/brand.js`, and uses the variables (`var(--accent)`, `var(--bg)`, ...) instead of fixed colors. New pages must do the same; a test fails if the shared styles contain fixed colors.
