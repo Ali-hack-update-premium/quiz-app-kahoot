@@ -47,6 +47,7 @@ A Quiz Website, similar to Kahoot but more simple:
 * Technical Requirements
    * Hosted Locally
    * Simple and efficient database for Quizzes and Quiz Templates
+   * Unit Tests
 
 # Milestones
 ## Milestone 1: Foundation
