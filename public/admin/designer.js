@@ -398,6 +398,12 @@
   }
 
   async function init() {
+    if (typeof Quill === 'undefined') {
+      document.querySelector('main').prepend(
+        el('div', { class: 'card errors', role: 'alert' }, 'The text editor (Quill) is missing. Stop the app, run "npm install" in the quiz-app folder, then start it again.')
+      );
+      return;
+    }
     renderHeader('quizzes');
     bindEvents();
     const name = new URLSearchParams(location.search).get('name');

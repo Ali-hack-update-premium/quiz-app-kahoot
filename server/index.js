@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const express = require('express');
@@ -105,6 +106,9 @@ if (require.main === module) {
   }
   server.listen(config.port, '0.0.0.0', () => {
     const lan = lanAddress(config);
+    if (!fs.existsSync(path.join(__dirname, '..', 'node_modules', 'quill', 'dist', 'quill.js'))) {
+      console.log('WARNING: the text editor package is missing. Run "npm install", then restart (the Quiz Designer needs it).');
+    }
     console.log('Quiz app running.');
     console.log(`  Admin:   http://localhost:${config.port}/admin/`);
     console.log(`  Network: http://${lan}:${config.port}  (players on the same network)`);

@@ -37,6 +37,8 @@ input, select, textarea {
   border: 1px solid var(--muted);
   border-radius: calc(var(--radius) * 0.7);
 }
+select { color-scheme: light dark; }
+select option { background: var(--card); color: var(--text); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
 .btn {
