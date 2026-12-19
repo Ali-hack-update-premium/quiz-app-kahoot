@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const CONFIG_PATH = path.join(__dirname, '..', 'config.json');
+// QUIZ_CONFIG_PATH lets the tests use a throwaway config instead of the real one.
+const CONFIG_PATH = process.env.QUIZ_CONFIG_PATH || path.join(__dirname, '..', 'config.json');
 
 function load() {
   if (!fs.existsSync(CONFIG_PATH)) {
