@@ -148,3 +148,8 @@ test('normalizeConfig rejects an incomplete config', () => {
   assert.throws(() => normalizeConfig({}, {}), /incomplete/);
   assert.throws(() => normalizeConfig({ adminPasswordHash: 'h' }, {}), /incomplete/);
 });
+
+test('tunnelName defaults to none and is kept when set', () => {
+  assert.equal(normalizeConfig(base, {}).tunnelName, null);
+  assert.equal(normalizeConfig({ ...base, tunnelName: 'quiz' }, {}).tunnelName, 'quiz');
+});
