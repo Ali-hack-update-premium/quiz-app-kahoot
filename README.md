@@ -48,6 +48,7 @@ A Quiz Website, similar to Kahoot but more simple:
    * Hosted Locally
    * Simple and efficient database for Quizzes and Quiz Templates
    * Unit Tests
+   * Network Access through Cloudflared Tunnel
 
 # Milestones
 ## Milestone 1: Foundation
