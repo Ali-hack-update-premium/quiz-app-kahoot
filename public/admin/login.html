@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Login</title>
+  <style>
+    :root { --bg:#f4f5fb; --card:#fff; --text:#1d1f2b; --muted:#6b6f85; --accent:#5b4bdb; --error:#c62828; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#14151d; --card:#1e2030; --text:#eceefa; --muted:#9a9eb8; --accent:#8b7dff; --error:#ff7a7a; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--text);
+           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    form { background:var(--card); width:min(380px, 92vw); padding:32px; border-radius:16px;
+           box-shadow:0 8px 30px rgba(0,0,0,.12); display:grid; gap:16px; }
+    img { height:56px; justify-self:center; }
+    img[hidden] { display:none; }
+    h1 { margin:0; font-size:1.3rem; text-align:center; }
+    label { font-size:.85rem; color:var(--muted); display:grid; gap:6px; }
+    input { padding:12px 14px; font-size:1rem; border:1px solid var(--muted); border-radius:10px;
+            background:transparent; color:var(--text); }
+    input:focus { outline:2px solid var(--accent); border-color:transparent; }
+    button { padding:12px; font-size:1rem; font-weight:600; border:0; border-radius:10px;
+             background:var(--accent); color:#fff; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .error { color:var(--error); font-size:.9rem; min-height:1.2em; text-align:center; margin:0; }
+  </style>
+</head>
+<body>
+  <form id="form">
+    <img src="/assets/logo.png" alt="" hidden onload="this.hidden=false">
+    <h1>Admin Login</h1>
+    <label>Password
+      <input id="password" type="password" autocomplete="current-password" autofocus required>
+    </label>
+    <p class="error" id="error" role="alert"></p>
+    <button id="submit" type="submit">Log in</button>
+  </form>
+  <script>
+    const form = document.getElementById('form');
+    const err = document.getElementById('error');
+    const btn = document.getElementById('submit');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: document.getElementById('password').value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) { location.href = '/admin/'; return; }
+        err.textContent = data.error || 'Login failed';
+      } catch {
+        err.textContent = 'Could not reach the server';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
