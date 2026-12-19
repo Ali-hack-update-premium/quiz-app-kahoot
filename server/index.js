@@ -45,6 +45,9 @@ app.get('/api/branding', (req, res) => {
 // --- Admin auth API
 app.use('/api/admin', adminGate, authRouter);
 
+// --- Rich text editor library, served from this machine so the designer works without internet
+app.use('/admin/vendor/quill', adminGate, requireAdmin, express.static(path.join(__dirname, '..', 'node_modules', 'quill', 'dist')));
+
 // --- Admin pages: only the login page is public (and only on the local network)
 const adminStatic = express.static(path.join(__dirname, '..', 'public', 'admin'));
 app.use('/admin', adminGate, (req, res, next) => {
