@@ -34,7 +34,7 @@ test('/theme.css serves the default theme as CSS that browsers revalidate', asyn
   assert.ok(res.headers.get('etag'));
   const css = await res.text();
   assert.match(css, /--accent: #5b4bdb;/);
-  assert.match(css, /@media \(prefers-color-scheme: dark\)/);
+  assert.match(css, /color-scheme: light;/);
 });
 
 test('/theme.css answers 304 when nothing has changed', async () => {

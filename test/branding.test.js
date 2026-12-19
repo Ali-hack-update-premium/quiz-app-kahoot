@@ -69,7 +69,7 @@ test('invalid values fall back to the default and add a warning each', () => {
   });
   assert.equal(branding.appName, B.DEFAULTS.appName);
   assert.equal(branding.logo, B.DEFAULTS.logo);
-  assert.equal(branding.theme, 'auto');
+  assert.equal(branding.theme, 'light');
   assert.equal(branding.radius, B.DEFAULTS.radius);
   assert.equal(branding.colors.light.accent, B.DEFAULTS.colors.light.accent);
   assert.equal(branding.colors.dark.bg, B.DEFAULTS.colors.dark.bg);
@@ -148,7 +148,7 @@ test('fontFaces keeps valid entries and drops invalid ones with a warning', () =
 });
 
 test('stylesheet: auto theme has light colors by default and dark ones in a media query', () => {
-  const css = B.buildThemeCss(norm({ colors: { light: { accent: '#ff0000' }, dark: { accent: '#00ff00' } } }).branding);
+  const css = B.buildThemeCss(norm({ theme: 'auto', colors: { light: { accent: '#ff0000' }, dark: { accent: '#00ff00' } } }).branding);
   assert.match(css, /color-scheme: light dark;/);
   assert.match(css, /@media \(prefers-color-scheme: dark\)/);
   assert.ok(css.indexOf('--accent: #ff0000') < css.indexOf('@media'));

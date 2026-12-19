@@ -295,7 +295,7 @@ Everything visual is controlled from one file: `branding.json` in the project ro
 | `appName`, `tagline` | Name shown in headers and page titles, and an optional line under it |
 | `logo`, `favicon` | Paths such as `/assets/logo.png` (put the file in `public/assets/`). `null` hides them |
 | `defaultBackground` | Quiz background used when a quiz has none of its own. `null` for a plain color |
-| `theme` | `auto` (follows the device light/dark setting), `light` or `dark` |
+| `theme` | `light` (default), `dark`, or `auto` (follows the device light/dark setting) |
 | `colors.light`, `colors.dark` | `bg`, `card`, `text`, `muted`, `border`, `accent`, `accentText`, `error`, `success`, `overlay` (hex, `rgb()`, `hsl()` or a color name) |
 | `answerColors` | 2 to 8 colors for the answer buttons |
 | `radius` | Corner roundness, e.g. `14px` |

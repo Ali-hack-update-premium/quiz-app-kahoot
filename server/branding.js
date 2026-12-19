@@ -15,7 +15,7 @@ const DEFAULTS = {
   logo: '/assets/logo.png',
   favicon: null,
   defaultBackground: '/assets/default-bg.jpg',
-  theme: 'auto',
+  theme: 'light',
   fonts: {
     latin: '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
     arabic: '"Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif',
