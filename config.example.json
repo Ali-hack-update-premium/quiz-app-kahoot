@@ -1,0 +1,7 @@
+{
+  "port": 3000,
+  "publicHost": null,
+  "cookieSecret": "generated-by-npm-run-setup",
+  "adminPasswordHash": "generated-by-npm-run-setup",
+  "sessionHours": 8
+}
