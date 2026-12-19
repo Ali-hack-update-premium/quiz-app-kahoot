@@ -40,6 +40,8 @@ function askHidden(question) {
   const config = {
     port: existing.port || 3000,
     publicHost: existing.publicHost || null,
+    publicBaseUrl: existing.publicBaseUrl || null,
+    adminLocalOnly: existing.adminLocalOnly !== false,
     cookieSecret: crypto.randomBytes(32).toString('hex'),
     adminPasswordHash: hashPassword(password),
     sessionHours: existing.sessionHours || 8,
