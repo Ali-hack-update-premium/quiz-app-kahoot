@@ -1,0 +1,6 @@
+node_modules/
+data/*.db
+data/sessions/*
+data/backgrounds/*
+.env
+config.json
