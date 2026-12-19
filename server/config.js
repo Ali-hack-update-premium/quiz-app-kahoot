@@ -30,6 +30,7 @@ function normalizeConfig(cfg, env = process.env) {
     publicHost: cfg.publicHost || null, // override for the LAN IP shown to players on the same network
     publicBaseUrl: normalizePublicBaseUrl(env.PUBLIC_BASE_URL || cfg.publicBaseUrl),
     adminLocalOnly: cfg.adminLocalOnly !== false, // admin pages and admin socket only from the local network
+    tunnelName: cfg.tunnelName || null, // name of a Cloudflare named tunnel, used by "npm run public" (needs publicBaseUrl)
     cookieSecret: cfg.cookieSecret,
     adminPasswordHash: cfg.adminPasswordHash,
     sessionHours: cfg.sessionHours || 8,

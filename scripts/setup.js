@@ -42,6 +42,7 @@ function askHidden(question) {
     publicHost: existing.publicHost || null,
     publicBaseUrl: existing.publicBaseUrl || null,
     adminLocalOnly: existing.adminLocalOnly !== false,
+    tunnelName: existing.tunnelName || null,
     cookieSecret: crypto.randomBytes(32).toString('hex'),
     adminPasswordHash: hashPassword(password),
     sessionHours: existing.sessionHours || 8,

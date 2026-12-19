@@ -3,6 +3,7 @@
   "publicHost": null,
   "publicBaseUrl": null,
   "adminLocalOnly": true,
+  "tunnelName": null,
   "cookieSecret": "generated-by-npm-run-setup",
   "adminPasswordHash": "generated-by-npm-run-setup",
   "sessionHours": 8
