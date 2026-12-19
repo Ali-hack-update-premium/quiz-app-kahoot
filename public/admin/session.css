@@ -1,7 +1,7 @@
 /* The live session page: made to be shown on a big screen as well. Colors come from the theme. */
 main.live { max-width: 1600px; margin: 0 auto; padding: 20px 20px 110px; min-height: calc(100vh - 64px); display: grid; gap: 16px; } /* room at the bottom so the fixed buttons never cover content */
 .live-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.live-top { padding: 10px 18px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); align-items: center; } /* readable on any background picture */
+.live-top { padding: 10px 18px; background: color-mix(in srgb, var(--card) 45%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: var(--radius); align-items: center; } /* readable on any background picture */
 .live-top h2 { margin: 0; }
 .live-facts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .live-facts .fact { font-weight: 700; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
