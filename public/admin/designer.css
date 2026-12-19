@@ -106,3 +106,6 @@
   .q-meta, .q-head .badge:not(.bad) { display: none; }
   .save-bar { flex-wrap: wrap; justify-content: stretch; }
 }
+
+.editor-wrap { min-width: 0; }
+.editor-wrap .ql-container { height: auto; }

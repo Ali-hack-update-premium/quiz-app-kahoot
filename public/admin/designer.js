@@ -76,6 +76,11 @@
   // ---------- rich text editors
 
   function makeEditor(host, html, { toolbar, placeholder, onChange }) {
+    // Quill puts its toolbar next to the host element, so give toolbar and editor their own box.
+    const wrap = document.createElement('div');
+    wrap.className = 'editor-wrap';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
     const quill = new Quill(host, { theme: 'snow', placeholder, modules: { toolbar } });
     if (html) quill.setContents(quill.clipboard.convert({ html }), 'silent');
     quill.root.setAttribute('dir', I18n.dirOf(quiz.language));

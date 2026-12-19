@@ -67,6 +67,26 @@ test('designer shows validation errors for an empty quiz', { skip }, async () =>
   assert.ok(count >= 1);
 });
 
+test('designer editors are laid out as full-width boxes (toolbar above editor)', { skip }, async () => {
+  await page.goto(`${base}/admin/designer.html`);
+  await page.waitForSelector('.answer-row .ql-editor');
+  const boxes = await page.$$eval('.answer-row', (rows) =>
+    rows.map((r) => {
+      const tb = r.querySelector('.ql-toolbar').getBoundingClientRect();
+      const ed = r.querySelector('.ql-container').getBoundingClientRect();
+      return { tbBottom: tb.bottom, edTop: ed.top, width: ed.width, sameLeft: Math.abs(tb.left - ed.left) < 2 };
+    })
+  );
+  for (const b of boxes) {
+    assert.ok(b.width > 250, `answer editor too narrow: ${b.width}`);
+    assert.ok(b.edTop >= b.tbBottom - 2, 'toolbar must sit above the editor');
+    assert.ok(b.sameLeft);
+  }
+  const q = await page.$eval('.q-body > div:has(.ql-toolbar)', (n) => n.getBoundingClientRect().bottom).catch(() => 0);
+  const answersTop = await page.$eval('.answers', (n) => n.getBoundingClientRect().top);
+  assert.ok(q <= answersTop + 1, 'question editor must not overlap the answers');
+});
+
 test('create a quiz in the designer and find it on disk', { skip }, async () => {
   await page.goto(`${base}/admin/designer.html`);
   await page.waitForSelector('.q-body .ql-editor');
