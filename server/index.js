@@ -1,5 +1,4 @@
 const path = require('path');
-const os = require('os');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -7,6 +6,7 @@ const { Server } = require('socket.io');
 const { config } = require('./config');
 const { router: authRouter, requireAdmin, isAdminCookieHeader, cookieMiddleware } = require('./auth');
 const { expressErrorHandler, installProcessHandlers, logError } = require('./logger');
+const { localOnly, isLocalRequest, lanAddress, buildPublicBaseUrl } = require('./network');
 
 installProcessHandlers();
 
@@ -15,6 +15,12 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.disable('x-powered-by');
+// A tunnel (cloudflared, ngrok) runs on this machine and connects from loopback. Trust only that hop,
+// so req.secure follows X-Forwarded-Proto but visitors cannot fake their address.
+app.set('trust proxy', 'loopback');
+
+// Admin pages, the admin API and the admin socket are hidden from the internet unless adminLocalOnly is false.
+const adminGate = localOnly(config.adminLocalOnly);
 app.use(cookieMiddleware);
 
 // --- Public: logo, default background and shared assets (players need these)
@@ -23,18 +29,18 @@ app.use('/shared', express.static(path.join(__dirname, '..', 'public', 'shared')
 app.use('/backgrounds', express.static(path.join(__dirname, '..', 'data', 'backgrounds')));
 
 // --- Admin auth API
-app.use('/api/admin', authRouter);
+app.use('/api/admin', adminGate, authRouter);
 
-// --- Admin pages: only the login page is public
+// --- Admin pages: only the login page is public (and only on the local network)
 const adminStatic = express.static(path.join(__dirname, '..', 'public', 'admin'));
-app.use('/admin', (req, res, next) => {
+app.use('/admin', adminGate, (req, res, next) => {
   if (req.path === '/login.html') return adminStatic(req, res, next);
   return requireAdmin(req, res, () => adminStatic(req, res, next));
 });
 
 // --- Player and preview pages (later milestones)
 app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play')));
-app.use('/preview', requireAdmin, express.static(path.join(__dirname, '..', 'public', 'preview')));
+app.use('/preview', adminGate, requireAdmin, express.static(path.join(__dirname, '..', 'public', 'preview')));
 
 app.get('/', (req, res) => res.redirect('/admin/'));
 
@@ -49,26 +55,28 @@ app.use(expressErrorHandler);
 
 // --- Socket.IO: admin namespace requires the admin cookie
 io.of('/admin').use((socket, next) => {
+  if (config.adminLocalOnly && !isLocalRequest(socket.request)) return next(new Error('Not authorized'));
   if (isAdminCookieHeader(socket.handshake.headers.cookie)) return next();
   return next(new Error('Not authorized'));
 });
 
-function lanAddress() {
-  if (config.publicHost) return config.publicHost;
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const i of list || []) {
-      if (i.family === 'IPv4' && !i.internal) return i.address;
-    }
-  }
-  return 'localhost';
-}
-
 if (require.main === module) {
   server.listen(config.port, '0.0.0.0', () => {
-    console.log(`Quiz app running.`);
+    const lan = lanAddress(config);
+    console.log('Quiz app running.');
     console.log(`  Admin:   http://localhost:${config.port}/admin/`);
-    console.log(`  Network: http://${lanAddress()}:${config.port}  (players join via this address)`);
+    console.log(`  Network: http://${lan}:${config.port}  (players on the same network)`);
+    if (config.publicBaseUrl) {
+      console.log(`  Public:  ${config.publicBaseUrl}  (players anywhere, via your tunnel; the QR code will use this)`);
+      console.log(
+        config.adminLocalOnly
+          ? '  Admin pages are only reachable from this computer or your local network.'
+          : '  WARNING: adminLocalOnly is off, so the admin login is reachable from the internet.'
+      );
+    } else {
+      console.log('  Public:  not set. To open the quiz to the internet, start a tunnel and set PUBLIC_BASE_URL (see README).');
+    }
   });
 }
 
-module.exports = { app, server, io, lanAddress };
+module.exports = { app, server, io, publicBaseUrl: () => buildPublicBaseUrl(config, lanAddress(config)) };

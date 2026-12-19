@@ -3,6 +3,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { config } = require('./config');
 const { verifyPassword } = require('./password');
+const { clientIp } = require('./network');
 
 const COOKIE = 'admin_session';
 const MAX_FAILS = 5;
@@ -11,9 +12,8 @@ const LOCK_MS = 15 * 60 * 1000;
 const sessions = new Map(); // token -> expiry timestamp
 const attempts = new Map(); // ip -> { count, lockedUntil }
 
-function ipOf(req) {
-  return req.socket.remoteAddress || 'unknown';
-}
+// Behind a tunnel every request arrives from this computer, so the lockout must track the real visitor.
+const ipOf = clientIp;
 
 function isLocked(ip) {
   const a = attempts.get(ip);
@@ -73,7 +73,7 @@ router.post('/login', express.json(), async (req, res) => {
   const token = crypto.randomBytes(32).toString('hex');
   const maxAge = config.sessionHours * 3600 * 1000;
   sessions.set(token, Date.now() + maxAge);
-  res.cookie(COOKIE, token, { httpOnly: true, signed: true, sameSite: 'strict', maxAge });
+  res.cookie(COOKIE, token, { httpOnly: true, signed: true, sameSite: 'strict', secure: req.secure, maxAge });
   res.json({ ok: true });
 });
 
