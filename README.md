@@ -50,6 +50,7 @@ A Quiz Website, similar to Kahoot but more simple:
    * Unit Tests
    * Network Access through Cloudflared Tunnel
    * Quick start single command (npm run public)
+   * App Branding is controlled from one file (eg. App Name, Logo, Fonts, Colors, etc.)
 
 # Milestones
 ## Milestone 1: Foundation
