@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live session</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/question-view.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/session.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="live">
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="live-top" id="top" hidden>
+      <div>
+        <h2 id="quiz-title"></h2>
+        <div class="muted" id="session-name"></div>
+      </div>
+      <div class="live-facts">
+        <span class="badge" id="phase-badge"></span>
+        <span class="fact" id="answered-fact" hidden></span>
+        <span class="fact" id="timer-fact" hidden></span>
+      </div>
+    </div>
+    <div class="live-grid" id="grid" hidden>
+      <section id="stage" class="stage"></section>
+      <aside class="card players-card">
+        <h3><span id="players-title">Players</span> <span class="muted" id="players-count"></span></h3>
+        <ul class="players" id="players"></ul>
+        <p class="muted" id="players-empty">Nobody has joined yet.</p>
+      </aside>
+    </div>
+  </main>
+  <footer class="controls" id="controls" hidden>
+    <button class="btn secondary" id="btn-prev" type="button">◀ Previous</button>
+    <button class="btn" id="btn-main" type="button">Start quiz</button>
+    <button class="btn secondary" id="btn-end" type="button">End quiz now</button>
+    <span class="spacer"></span>
+    <button class="btn secondary danger" id="btn-close" type="button">Close session</button>
+  </footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/brand.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/avatar.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script src="/admin/session.js"></script>
+</body>
+</html>

@@ -2,8 +2,11 @@
 (function () {
   'use strict';
 
-  // Later milestones add Sessions, Error logs and Feedback here.
-  const NAV = [{ id: 'quizzes', label: 'Quizzes', href: '/admin/' }];
+  // Later milestones add Error logs and Feedback here.
+  const NAV = [
+    { id: 'quizzes', label: 'Quizzes', href: '/admin/' },
+    { id: 'sessions', label: 'Sessions', href: '/admin/sessions.html' },
+  ];
 
   const LANGUAGE_NAMES = { en: 'English', de: 'Deutsch', ar: 'العربية' };
 

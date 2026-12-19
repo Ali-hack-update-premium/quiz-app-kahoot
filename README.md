@@ -86,7 +86,7 @@ A Quiz Website, similar to Kahoot but more simple:
 - Build the leaderboard (top 10 plus own rank, FLIP animation) and the end-of-session feedback layout.
 - Add the three language string files, RTL layout for Arabic, and bundled Latin and Arabic fonts.
 - **PDF report download** on the final screen (see "Player PDF report" below): button, report page, PDF with logo, name and score (real text, built on the server), the report is saved on the phone so it still works after the session is closed.
-## Milestone 5: Admin session UI
+## Milestone 5: Admin session UI (done)
 - Add the session list (previous sessions, templates) and the "Start session" button.
 - Build the lobby view with the QR code and live joined-players list, and enable Start once one player has joined.
 - Add the in-quiz controls: Next, Previous, answered-count, and the full leaderboard.
@@ -127,7 +127,17 @@ Open `/admin/` and choose **New quiz**.
 
 ## Live sessions (how the game works)
 
-The admin opens a session from a quiz (`POST /api/admin/sessions {"quiz": "<title>"}`), shows the QR code (`/api/admin/sessions/<code>/qr.svg`), and moves the quiz with `start`, `next`, `previous` and `end`. Players join with the 6 character code, so the QR code and the link both work from any network once the tunnel is on.
+### Starting a session (admin)
+
+1. Open `/admin/` (**Quizzes**) and click **▶ Start session** beside the quiz.
+2. The session page opens with a big QR code, the 6 character code and the join link (with a Copy button). Players who join appear in the list on the right, live.
+3. **Start quiz** unlocks as soon as the first player has joined. Then the buttons at the bottom move the quiz: **Next** (its label says what it does: *Skip intro*, *Close question*, *Next question*, *Finish quiz*), **Previous**, **End quiz now** and **Close session**.
+4. During a question you see the countdown and how many players have answered (a ✓ in the player list). After it, the correct answers are marked with the number of players who picked each one, and the leaderboard shows the movement. After the last question the final leaderboard stays on screen and the result file is saved.
+5. **Close session** sends the players away and removes the session from the open list. (A running session that is closed is saved with the results so far.)
+
+The **Sessions** page lists the open sessions (Open / Close) and the saved ones, with a results page for each (final ranking, how each question went, download of the file). The question is shown in the quiz language (right-to-left for Arabic), so the page can be shown on a projector; the admin controls stay in English. The page also works from the API: `POST /api/admin/sessions {"quiz": "<title>"}`, the QR code at `/api/admin/sessions/<code>/qr.svg`, and `start`, `next`, `previous`, `end`.
+
+Players join with the 6 character code, so the QR code and the link both work from any network once the tunnel is on.
 
 Each question goes through these steps, all timed by the server:
 

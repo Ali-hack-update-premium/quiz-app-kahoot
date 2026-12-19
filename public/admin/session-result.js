@@ -1,0 +1,48 @@
+// A saved session: final ranking and how each question went. The full data is in the downloadable file.
+(function () {
+  'use strict';
+  const { api, el, formatDate, renderHeader } = window.Admin;
+  const $ = (id) => document.getElementById(id);
+  const name = new URLSearchParams(location.search).get('name') || '';
+
+  function plain(html) {
+    // DOMParser builds an inert document (nothing runs, nothing loads); only its text is used
+    return new DOMParser().parseFromString(String(html), 'text/html').body.textContent || '';
+  }
+
+  async function init() {
+    renderHeader('sessions');
+    try {
+      const r = await api('GET', `/api/admin/sessions/history/${encodeURIComponent(name)}`);
+      $('title').textContent = r.quizTitle;
+      $('subtitle').textContent = `${r.sessionName} · ${formatDate(r.startedAt)} – ${formatDate(r.endedAt)}`;
+      $('ranking').replaceChildren(
+        ...r.players.map((p) => el('tr', {}, el('td', {}, String(p.rank)), el('td', {}, p.name), el('td', {}, `${p.points} / ${p.maxPoints}`), el('td', {}, `${p.percent}%`)))
+      );
+      $('ranking-card').hidden = false;
+      const questions = (r.quiz && r.quiz.questions) || [];
+      $('questions').replaceChildren(
+        ...questions.map((q, k) => {
+          const answered = r.players.filter((p) => p.answers[k] && p.answers[k].answered).length;
+          const full = r.players.filter((p) => p.answers[k] && p.answers[k].fraction === 1).length;
+          const text = plain(q.text || '');
+          return el('tr', {}, el('td', {}, String(k + 1)), el('td', {}, text.length > 90 ? `${text.slice(0, 90)}…` : text), el('td', {}, `${answered} / ${r.players.length}`), el('td', {}, `${full} / ${r.players.length}`));
+        })
+      );
+      $('questions-card').hidden = questions.length === 0;
+      if (r.leftPlayers && r.leftPlayers.length) {
+        $('left').textContent = r.leftPlayers.map((p) => p.name).join(', ');
+        $('left-card').hidden = false;
+      }
+      const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'text/plain' });
+      const link = $('download');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${r.sessionName}.txt`;
+      link.hidden = false;
+    } catch (err) {
+      $('message').textContent = err.message;
+      $('message').hidden = false;
+    }
+  }
+  init();
+})();

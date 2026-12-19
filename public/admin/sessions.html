@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sessions</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/session.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="toolbar"><h2>Open sessions</h2></div>
+    <div class="card">
+      <table class="list" id="active" hidden>
+        <thead><tr><th>Quiz</th><th>Code</th><th>Status</th><th>Players</th><th></th></tr></thead>
+        <tbody id="active-rows"></tbody>
+      </table>
+      <p class="empty muted" id="active-empty" hidden>No session is open. Start one from the <a href="/admin/">Quizzes</a> page.</p>
+    </div>
+    <div class="toolbar"><h2>Previous sessions</h2></div>
+    <div class="card">
+      <table class="list" id="history" hidden>
+        <thead><tr><th>Session</th><th class="hide-narrow">Ended</th><th>Players</th><th></th></tr></thead>
+        <tbody id="history-rows"></tbody>
+      </table>
+      <p class="empty muted" id="history-empty" hidden>Finished sessions appear here.</p>
+      <p class="empty muted" id="loading">Loading…</p>
+    </div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/brand.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script src="/admin/sessions.js"></script>
+</body>
+</html>

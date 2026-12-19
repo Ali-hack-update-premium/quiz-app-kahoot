@@ -25,11 +25,26 @@
     }
   }
 
+  // Opens a new session for the quiz and goes straight to its page (QR code, joined players, controls).
+  function startSession(quiz, button) {
+    return run(async () => {
+      button.disabled = true;
+      try {
+        const session = await api('POST', '/api/admin/sessions', { quiz: quiz.name });
+        location.href = `/admin/session.html?code=${enc(session.code)}`;
+      } catch (err) {
+        button.disabled = false;
+        throw err;
+      }
+    });
+  }
+
   function row(quiz) {
     const damaged = quiz.error === 'damaged';
     const actions = [];
     if (!damaged) {
       actions.push(
+        el('button', { class: 'btn small', type: 'button', title: 'Open a live session with this quiz', onclick: (event) => startSession(quiz, event.currentTarget) }, '▶ Start session'),
         el('a', { class: 'btn secondary small', href: `/admin/designer.html?name=${enc(quiz.name)}` }, 'Edit'),
         el('a', { class: 'btn secondary small', href: `/preview/?quiz=${enc(quiz.name)}`, target: '_blank', rel: 'noopener' }, 'Preview'),
         el('button', { class: 'btn secondary small', type: 'button', onclick: () => run(async () => { await api('POST', `${BASE}/${enc(quiz.name)}/duplicate`); await load(); }) }, 'Duplicate')
