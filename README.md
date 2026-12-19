@@ -153,6 +153,8 @@ Each question goes through these steps, all timed by the server:
 
 **Players and reconnecting**: the join answer contains a secret token. If the phone locks or the page reloads, the player resumes with the token and keeps their place. The Exit button removes the player from the leaderboard. The limit is 100 players per quiz; change it with `maxPlayers` in `config.json`.
 
+**Dates and times** are shown everywhere as `dd/mm/yyyy - hh:mm` (24 hours, the time zone of the computer that shows them; in the PDF, the time zone of the server). Only the result file names keep the sortable form `<QuizName>_2026-12-19_16-53-52.txt`, because `/` and `:` are not allowed in file names.
+
 **Results**: when the quiz ends (or the admin closes a running session) the result is saved as `data/sessions/<QuizName>_<date and time>.txt` (JSON: the quiz as it was, every player's answers, times and scores, start and end time) and listed in the session history (`/api/admin/sessions/history`). Sessions run in memory while people play, so restarting the app during a quiz ends it without a result.
 
 ## Player pages (how players use it)

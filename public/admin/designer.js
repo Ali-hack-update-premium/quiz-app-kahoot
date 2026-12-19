@@ -31,7 +31,7 @@
   function markSaved() {
     dirty = false;
     const status = $('status');
-    status.textContent = `Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    status.textContent = `Saved at ${window.DateTime.time(new Date())}`;
     status.classList.remove('unsaved');
   }
 

@@ -60,10 +60,8 @@
     return node;
   }
 
-  function formatDate(iso) {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-  }
+  // dd/mm/yyyy - hh:mm everywhere (see shared/datetime.js)
+  const formatDate = (iso) => window.DateTime.format(iso);
 
   function renderHeader(active) {
     const header = document.getElementById('app-header');

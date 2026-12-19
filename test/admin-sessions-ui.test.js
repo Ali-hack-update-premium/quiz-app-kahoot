@@ -152,7 +152,8 @@ test('a whole quiz from the admin screen', { skip }, async () => {
   assert.match(await text('#btn-main'), /Finish quiz/);
   await page.click('#btn-main');
   await waitPhase('Quiz finished');
-  await page.waitForFunction(() => /was saved as/.test(document.getElementById('saved-note').textContent), { timeout: 5000 });
+  assert.equal(await page.$('#saved-note'), null, 'no "result was saved" text on the page');
+  assert.doesNotMatch(await text('main'), /saved as/i);
   assert.equal(await page.$eval('#btn-main', (b) => b.hidden), true);
   assert.equal(await page.$eval('#btn-end', (b) => b.hidden), true);
   const finalRows = await page.$$eval('.lb-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
@@ -169,7 +170,7 @@ test('closing a finished session leads to the session list, which shows it under
   assert.match(page.url(), /\/admin\/sessions\.html$/);
   assert.ok(!client.manager.get(code), 'session is gone');
   await page.waitForSelector('#history-rows tr');
-  assert.match(await text('#history-rows'), /Live Quiz_/);
+  assert.match(await text('#history-rows'), /^Live Quiz\s+\d\d\/\d\d\/\d{4} - \d\d:\d\d/);
   await Promise.all([page.waitForNavigation(), page.click('#history-rows a')]);
   await page.waitForSelector('#ranking tr');
   assert.equal(await page.$$eval('#ranking tr', (r) => r.length), 3);
@@ -183,6 +184,7 @@ test('the sessions page lists open sessions and can close them', { skip }, async
   await page.waitForSelector('#active-rows tr');
   assert.match(await text('#active-rows'), new RegExp(body.code));
   assert.match(await text('#active-rows'), /Waiting for players/);
+  assert.match(await text('#active-rows'), /\d\d\/\d\d\/\d{4} - \d\d:\d\d/);
   await page.click('#active-rows button.danger');
   await page.waitForFunction(() => document.getElementById('active').hidden, { timeout: 5000 });
   assert.ok(!client.manager.get(body.code), 'session is gone');
@@ -209,6 +211,38 @@ test('End quiz now finishes with the running question counted; Close saves a run
   const before = (await admin('GET', '/api/admin/sessions/history')).body.sessions.length;
   await Promise.all([page.waitForNavigation(), page.click('#btn-close')]);
   assert.equal((await admin('GET', '/api/admin/sessions/history')).body.sessions.length, before + 1);
+});
+
+test('nothing is hidden behind the fixed buttons, and wide screens show answers and leaderboard together', { skip }, async () => {
+  const { body } = await admin('POST', '/api/admin/sessions', { quiz: 'Live Quiz' });
+  const [p] = await players(body.code, ['Mo']);
+  await page.setViewport({ width: 1600, height: 700 });
+  await page.goto(`${base}/admin/session.html?code=${body.code}`);
+  assert.match(await text('#session-name'), /^Opened \d\d\/\d\d\/\d{4} - \d\d:\d\d$/);
+  await page.waitForFunction(() => !document.getElementById('btn-main').disabled);
+  await page.click('#btn-main');
+  await waitPhase('Players are answering');
+  await call(p, 'answer', { answerIds: ['a'] });
+  await waitPhase('Answers revealed');
+  await page.waitForSelector('.lb-row');
+  const covered = async () =>
+    page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const bar = document.getElementById('controls').getBoundingClientRect().top;
+      const last = [...document.querySelectorAll('main.live > *:not([hidden])')].pop().getBoundingClientRect().bottom;
+      return last > bar + 1; // true when content ends below the top of the button bar
+    });
+  assert.equal(await covered(), false, 'content is reachable above the buttons (reveal)');
+  // side by side: the leaderboard starts at the same height as the question, not below the answers
+  const layout = await page.evaluate(() => ({ qRight: document.querySelector('.qv-question').getBoundingClientRect().right, lbLeft: document.querySelector('.lb-wrap').getBoundingClientRect().left }));
+  assert.ok(layout.lbLeft > layout.qRight - 5, `leaderboard is to the side of the question: ${JSON.stringify(layout)}`);
+  await page.click('#btn-main');
+  await waitPhase('Players are answering');
+  await page.click('#btn-end');
+  await waitPhase('Quiz finished');
+  assert.equal(await covered(), false, 'content is reachable above the buttons (final)');
+  await page.setViewport({ width: 1280, height: 800 });
+  await Promise.all([page.waitForNavigation(), page.click('#btn-close')]);
 });
 
 test('the question is shown in the quiz language, right-to-left for Arabic', { skip }, async () => {

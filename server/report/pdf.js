@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const I18n = require('../../public/shared/i18n');
+const DateTime = require('../../public/shared/datetime');
 const { Layout, cleanText } = require('./text');
 
 const PAGE = { w: 595.28, h: 841.89 };
@@ -10,15 +11,7 @@ const M = 40; // page margin
 const W = PAGE.w - M * 2;
 const COLORS = { text: '#111111', muted: '#666666', line: '#d0d0d0', green: '#1a7f37', greenBg: '#e9f7ee', red: '#cf222e', redBg: '#fdebec', orange: '#b25e00', soft: '#f3f3f6' };
 
-function formatDate(iso, lang) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  try {
-    return d.toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : lang, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
-  } catch {
-    return d.toISOString();
-  }
-}
+const formatDate = (iso) => DateTime.format(iso); // dd/mm/yyyy - hh:mm, in the server's time zone
 
 // The logo file from branding (PNG or JPEG in public/assets). Anything else, or a missing file, means no logo.
 function readLogo(brand) {
@@ -109,7 +102,7 @@ function buildPdf(report, brand = {}) {
   const facts = [
     [t('reportQuiz'), report.quiz.title],
     [t('reportPlayer'), p.name],
-    [t('reportDate'), formatDate(report.endedAt, lang)],
+    [t('reportDate'), formatDate(report.endedAt)],
     [t('reportRank'), t('rankOf', { rank: p.rank, total: p.playerCount })],
   ];
   const colW = (W - 20) / 2;

@@ -21,6 +21,7 @@
           {},
           el('td', {}, el('a', { href: `/admin/session.html?code=${enc(s.code)}` }, s.quizTitle)),
           el('td', {}, el('strong', {}, s.code)),
+          el('td', { class: 'muted' }, formatDate(s.createdAt)),
           el('td', {}, el('span', { class: `badge${s.phase === 'finished' ? '' : ' live-badge'}` }, PHASES[s.phase] || s.phase)),
           el('td', {}, String(s.playerCount)),
           el(
@@ -62,7 +63,8 @@
         el(
           'tr',
           {},
-          el('td', {}, el('a', { href: `/admin/session-result.html?name=${enc(s.sessionName)}` }, s.sessionName)),
+          el('td', {}, el('a', { href: `/admin/session-result.html?name=${enc(s.sessionName)}` }, s.quizTitle)),
+          el('td', { class: 'muted' }, formatDate(s.startedAt)),
           el('td', { class: 'hide-narrow muted' }, formatDate(s.endedAt)),
           el('td', {}, String(s.playerCount)),
           el('td', {}, el('div', { class: 'row-actions' }, el('a', { class: 'btn secondary small', href: `/admin/session-result.html?name=${enc(s.sessionName)}` }, 'Results')))

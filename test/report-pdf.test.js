@@ -47,6 +47,11 @@ test('the PDF has real, selectable text', { skip: skipTools }, async () => {
   assert.match(fonts, /Inter/i);
 });
 
+test('the date in the PDF is dd/mm/yyyy - hh:mm', { skip: skipTools }, async () => {
+  const { text } = readPdf(await buildPdf(report({ endedAt: new Date(2026, 0, 2, 10, 30).toISOString() })));
+  assert.match(text, /02\/01\/2026\s*-\s*10:30/);
+});
+
 test('German umlauts and ß are kept', { skip: skipTools }, async () => {
   const r = report({ quiz: { title: 'Größe & Maße', language: 'de', dir: 'ltr' }, player: { name: 'Jörg Müller', rank: 1, playerCount: 1, points: 10, maxPoints: 10, percent: 100 } }, [q(1, 'Wie groß ist die Zugspitze? Äpfel, Öl, Übung.', [ans('a', 'Höhe: 2962 m', true, true), ans('b', 'Fuß', false, false)])]);
   const { text } = readPdf(await buildPdf(r));

@@ -148,8 +148,7 @@
     dirWrap.setAttribute('dir', I.dirOf(state.quiz.language));
     dirWrap.setAttribute('lang', state.quiz.language);
     dirWrap.append(leaderboardNode(state, { animate: false }));
-    const note = state.resultSaved ? `The result was saved as “${state.sessionName}.txt”.` : 'Saving the result…';
-    return el('div', { style: 'display:grid;gap:14px;' }, dirWrap, el('p', { class: 'muted saved-note', id: 'saved-note' }, note));
+    return dirWrap;
   }
 
   function drawStage(state) {
@@ -169,12 +168,13 @@
         parts.push(wrap);
       }
     }
+    $('stage').classList.toggle('split', state.phase === 'reveal'); // wide screens: question and leaderboard side by side
     $('stage').replaceChildren(...parts);
   }
 
   function drawFacts(state) {
     $('quiz-title').textContent = state.quiz.title;
-    $('session-name').textContent = state.sessionName;
+    $('session-name').textContent = `Opened ${window.DateTime.format(state.createdAt)}`;
     const badge = $('phase-badge');
     badge.textContent = PHASE_LABEL[state.phase];
     const inQuestion = state.phase === 'answering' || state.phase === 'reveal';
@@ -217,10 +217,6 @@
     drawStage(state);
     drawPlayers(state);
     drawControls(state);
-    if (state.phase === 'finished' && state.resultSaved) {
-      const note = $('saved-note');
-      if (note) note.textContent = `The result was saved as “${state.sessionName}.txt”.`;
-    }
     startTicker();
   }
 

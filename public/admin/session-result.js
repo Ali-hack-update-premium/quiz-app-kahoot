@@ -15,7 +15,7 @@
     try {
       const r = await api('GET', `/api/admin/sessions/history/${encodeURIComponent(name)}`);
       $('title').textContent = r.quizTitle;
-      $('subtitle').textContent = `${r.sessionName} · ${formatDate(r.startedAt)} – ${formatDate(r.endedAt)}`;
+      $('subtitle').textContent = `${formatDate(r.startedAt)} → ${formatDate(r.endedAt)}`;
       $('ranking').replaceChildren(
         ...r.players.map((p) => el('tr', {}, el('td', {}, String(p.rank)), el('td', {}, p.name), el('td', {}, `${p.points} / ${p.maxPoints}`), el('td', {}, `${p.percent}%`)))
       );

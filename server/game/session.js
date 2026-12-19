@@ -450,6 +450,7 @@ class Session extends EventEmitter {
       answeredCount: this.phase === 'answering' || this.phase === 'reveal' ? answered : 0,
       question: this.#questionView(true),
       reveal: this.#revealView(null),
+      createdAt: new Date(this.createdAt).toISOString(),
       startedAt: this.startedAt,
       endedAt: this.endedAt,
       canStart: this.phase === 'lobby' && this.players.size >= 1,
