@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/question-view.css">
+  <link rel="stylesheet" href="/preview/preview.css">
+</head>
+<body>
+  <div class="with-background" id="stage">
+    <div class="shade">
+      <header class="pv-bar" id="pv-bar">
+        <span class="badge">Preview mode</span>
+        <strong id="pv-title"></strong>
+        <span class="spacer"></span>
+        <button class="btn secondary small" id="pv-prev" type="button">◀ Previous</button>
+        <button class="btn secondary small" id="pv-replay" type="button">Replay</button>
+        <button class="btn secondary small" id="pv-next" type="button">Next ▶</button>
+      </header>
+      <p class="pv-message" id="pv-message" role="alert" hidden></p>
+      <main id="pv-view"></main>
+    </div>
+  </div>
+  <script src="/shared/brand.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/question-view.js"></script>
+  <script src="/preview/preview.js"></script>
+</body>
+</html>
