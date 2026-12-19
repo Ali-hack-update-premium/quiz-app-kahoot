@@ -107,3 +107,7 @@ A Quiz Website, similar to Kahoot but more simple:
 Players join from phones on the same Wi-Fi, so the OS firewall must allow the chosen port. If the wrong network address is detected, set `publicHost` in `config.json`.
 
 Admin login is rate limited: 5 wrong passwords lock the client out for 15 minutes.
+
+## Tests
+
+Run `npm test`. Tests use Node's built-in test runner and a throwaway data folder and config (see `support/env.js`), so they never touch your real quizzes, sessions or password. Every milestone adds its own tests in `test/`.
