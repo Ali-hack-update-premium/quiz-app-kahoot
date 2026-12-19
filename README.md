@@ -123,6 +123,26 @@ Open `/admin/` and choose **New quiz**.
 - **Save and preview** opens the quiz as players will see it (3 second big question, then answers with a countdown, then the correct answers). No session is needed. Use Previous, Replay and Next to move around.
 - Ctrl+S saves. Leaving with unsaved changes asks first.
 
+## Live sessions (how the game works)
+
+The admin opens a session from a quiz (`POST /api/admin/sessions {"quiz": "<title>"}`), shows the QR code (`/api/admin/sessions/<code>/qr.svg`), and moves the quiz with `start`, `next`, `previous` and `end`. Players join with the 6 character code, so the QR code and the link both work from any network once the tunnel is on.
+
+Each question goes through these steps, all timed by the server:
+
+1. **Intro** (3 seconds): the question is shown big, the answers are hidden. This time is not part of the time limit.
+2. **Answering**: the answers appear and the time limit runs. It ends when time is up or when everyone who is connected has answered.
+3. **Reveal**: the correct answers are marked and the leaderboard updates (with the previous rank, for the animation).
+
+`next` moves one step (skip the intro, end the question now, go to the next question, finish after the last). `previous` goes back one question and shows its results; a question that was cut short is played again from the start. Players cannot change an answer once it is sent.
+
+**Scoring**: a question gives `max(0, (correct picked - wrong picked) / correct answers)` of its weight. The final score is the sum of those points divided by the sum of all weights (shown as points and as a percentage). There is no speed bonus. Players with the same points share a rank.
+
+**Safety**: players never receive the correct answers before the reveal, names are cleaned (1 to 20 characters, no hidden direction characters), join attempts are limited per address, sockets only accept pages from this server or the public tunnel address, and the admin socket needs the admin login.
+
+**Players and reconnecting**: the join answer contains a secret token. If the phone locks or the page reloads, the player resumes with the token and keeps their place. The Exit button removes the player from the leaderboard. The limit is 100 players per quiz; change it with `maxPlayers` in `config.json`.
+
+**Results**: when the quiz ends (or the admin closes a running session) the result is saved as `data/sessions/<QuizName>_<date and time>.txt` (JSON: the quiz as it was, every player's answers, times and scores, start and end time) and listed in the session history (`/api/admin/sessions/history`). Sessions run in memory while people play, so restarting the app during a quiz ends it without a result.
+
 ## Tests
 
 Run `npm test`. Tests that drive a real browser (`test/ui.test.js`) need Chrome or Edge installed and skip themselves otherwise; set `CHROME_PATH` to use a specific browser.
