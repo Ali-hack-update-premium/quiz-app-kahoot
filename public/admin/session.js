@@ -53,7 +53,7 @@
     return el(
       'div',
       { class: 'card lobby-card' },
-      el('img', { class: 'qr', src: `/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`, alt: `QR code to join the quiz ${state.quiz.title}` }),
+      el('img', { class: 'qr', src: `/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`, alt: `QR code to join the quiz ${state.quiz.title}`, title: 'Click to show full screen', tabindex: '0', role: 'button', onclick: () => showQrFullscreen(code) }),
       el(
         'div',
         { style: 'display:grid;gap:12px;' },
@@ -345,4 +345,21 @@
   }
 
   init();
+
+  // Click the QR code to show it as big as the screen allows; click or Esc to close.
+  function showQrFullscreen(code) {
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const overlay = document.createElement('div');
+    overlay.className = 'qr-full';
+    const img = document.createElement('img');
+    img.src = `/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`;
+    img.alt = 'QR code';
+    const x = document.createElement('span');
+    x.textContent = '\u00d7';
+    overlay.append(img, x);
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.append(overlay);
+  }
 })();

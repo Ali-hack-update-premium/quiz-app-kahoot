@@ -85,6 +85,25 @@ test('every quiz row has a Start session button; it opens a session page with QR
   assert.equal(await text('#phase-badge'), 'Waiting for players');
   assert.equal(await page.$eval('#btn-main', (b) => b.disabled), true, 'Start is disabled without players');
   assert.equal(await page.$eval('#btn-prev', (b) => b.hidden), true);
+
+  // clicking the QR code shows it full screen; clicking again closes it
+  await page.click('.qr');
+  await page.waitForSelector('.qr-full img');
+  const big = await page.$eval('.qr-full img', (i) => i.getBoundingClientRect().width);
+  const small = await page.$eval('.qr', (i) => i.getBoundingClientRect().width);
+  assert.ok(big > small, `full screen QR (${big}) is bigger than the small one (${small})`);
+  await page.click('.qr-full');
+  assert.equal(await page.$('.qr-full'), null);
+
+  // everything scales with the screen: the root font size grows on a wide screen
+  const rootSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await page.setViewport({ width: 390, height: 800 });
+  const phone = await rootSize();
+  await page.setViewport({ width: 1920, height: 900 });
+  const wide = await rootSize();
+  await page.setViewport({ width: 800, height: 600 });
+  assert.equal(phone, 16);
+  assert.ok(wide >= 24, `root font size ${wide} on a 1920 px screen`);
 });
 
 test('players show up live and the Start button unlocks after the first one', { skip }, async () => {
