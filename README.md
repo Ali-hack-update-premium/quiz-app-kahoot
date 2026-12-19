@@ -118,20 +118,36 @@ Run `npm test`. Tests use Node's built-in test runner and a throwaway data folde
 
 By default only devices on the same network can join. A tunnel gives your local app a public `https://` address, so players can scan the QR code from anywhere. The app keeps running on your computer, and the tunnel must run on the same computer.
 
-### Quick start: Cloudflare quick tunnel (free, no account)
+### One command: `npm run public`
 
-1. Install `cloudflared` (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
-2. Start the tunnel: `cloudflared tunnel --url http://localhost:3000`. It prints an address like `https://random-words.trycloudflare.com`.
-3. Start the app with that address:
-   - macOS/Linux: `PUBLIC_BASE_URL=https://random-words.trycloudflare.com npm start`
-   - Windows PowerShell: `$env:PUBLIC_BASE_URL="https://random-words.trycloudflare.com"; npm start`
-   - Windows cmd: `set PUBLIC_BASE_URL=https://random-words.trycloudflare.com && npm start`
+1. Install `cloudflared` once (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/). Quick tunnels are free and need no account.
+2. Run `npm run public`.
 
-The address changes every time you start the tunnel, so repeat step 2 and 3 before each quiz.
+The script starts the tunnel, reads the public address it gets, starts the app with that address, and prints the link players can use. Press Ctrl+C to stop the app and the tunnel together. If one of them stops, the other is shut down too.
+
+With a quick tunnel the address changes every time you start it, so the QR code always matches the current run.
 
 ### Stable address: Cloudflare named tunnel (needs a free account and a domain)
 
-Create the tunnel once (`cloudflared tunnel login`, `cloudflared tunnel create quiz`, `cloudflared tunnel route dns quiz quiz.yourdomain.com`), point its ingress at `http://localhost:3000`, run it with `cloudflared tunnel run quiz`, and set `"publicBaseUrl": "https://quiz.yourdomain.com"` in `config.json`. Then you only need `npm start`.
+Create the tunnel once:
+
+1. `cloudflared tunnel login`
+2. `cloudflared tunnel create quiz`
+3. `cloudflared tunnel route dns quiz quiz.yourdomain.com`
+4. Create the tunnel's `config.yml` (in your `.cloudflared` folder) with an ingress rule that sends `quiz.yourdomain.com` to `http://localhost:3000`.
+
+Then add these two lines to this app's `config.json`:
+
+```json
+"tunnelName": "quiz",
+"publicBaseUrl": "https://quiz.yourdomain.com"
+```
+
+From then on `npm run public` runs your named tunnel instead of a quick one, and the address never changes.
+
+### Manual alternative
+
+Run the tunnel yourself and pass its address to the app: `cloudflared tunnel --url http://localhost:3000`, then start the app with the `PUBLIC_BASE_URL` environment variable set to the `https://` address it prints (macOS/Linux: `PUBLIC_BASE_URL=https://... npm start`; PowerShell: `$env:PUBLIC_BASE_URL="https://..."; npm start`; cmd: `set PUBLIC_BASE_URL=https://... && npm start`).
 
 ### ngrok
 
