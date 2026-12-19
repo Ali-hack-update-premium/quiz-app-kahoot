@@ -172,7 +172,15 @@
     $('stage').replaceChildren(...parts);
   }
 
+  // The quiz background (or the default one from branding.json) shows behind the page, like on the players' phones.
+  function setBackground(url) {
+    const ok = typeof url === 'string' && /^\/backgrounds\/[0-9a-f]{24}\.(?:jpg|png|webp)$/.test(url);
+    if (ok) $('bg').style.setProperty('--quiz-background', `url("${url}")`);
+    else $('bg').style.removeProperty('--quiz-background');
+  }
+
   function drawFacts(state) {
+    setBackground(state.quiz.background);
     $('quiz-title').textContent = state.quiz.title;
     $('session-name').textContent = `Opened ${window.DateTime.format(state.createdAt)}`;
     const badge = $('phase-badge');

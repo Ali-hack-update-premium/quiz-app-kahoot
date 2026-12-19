@@ -245,6 +245,21 @@ test('nothing is hidden behind the fixed buttons, and wide screens show answers 
   await Promise.all([page.waitForNavigation(), page.click('#btn-close')]);
 });
 
+test('the quiz background picture shows behind the live session page', { skip }, async () => {
+  const dir = files.DIRS.backgrounds;
+  const name = 'a1b2c3d4e5f6a1b2c3d4e5f6.png';
+  fs.writeFileSync(path.join(dir, name), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
+  const q = quizBody('Pictured');
+  q.background = name;
+  const saved = await admin('POST', '/api/admin/templates', q);
+  assert.equal(saved.status, 201, JSON.stringify(saved.body));
+  const { body } = await admin('POST', '/api/admin/sessions', { quiz: 'Pictured' });
+  await page.goto(`${base}/admin/session.html?code=${body.code}`);
+  await page.waitForSelector('.lb-wrap, .code-big');
+  await page.waitForFunction((n) => getComputedStyle(document.getElementById('bg')).backgroundImage.includes(n), {}, name);
+  await Promise.all([page.waitForNavigation(), page.click('#btn-close')]);
+});
+
 test('the question is shown in the quiz language, right-to-left for Arabic', { skip }, async () => {
   const { body } = await admin('POST', '/api/admin/sessions', { quiz: 'Arabic Live' });
   await players(body.code, ['سارة']);
