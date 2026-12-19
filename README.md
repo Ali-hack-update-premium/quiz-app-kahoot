@@ -145,9 +145,15 @@ Each question goes through these steps, all timed by the server:
 
 **Results**: when the quiz ends (or the admin closes a running session) the result is saved as `data/sessions/<QuizName>_<date and time>.txt` (JSON: the quiz as it was, every player's answers, times and scores, start and end time) and listed in the session history (`/api/admin/sessions/history`). Sessions run in memory while people play, so restarting the app during a quiz ends it without a result.
 
-## Player PDF report (planned feature)
+## Player pages (how players use it)
 
-After the quiz, every player can download a PDF with their own results. Requested after the first plan, so it is split over two milestones.
+Players open `/play/?s=CODE` (the QR code) or `/play/` and type the code. They enter a name, pick a hat (shape, pattern, colors; it can be changed in the lobby), and wait for the host. Each question shows large for 3 seconds, then the answers with a countdown; after the question the right answers, the points and the leaderboard (top 10 plus the player's own row, with the movement animation) appear. At the end the leaderboard stays, with a big Feedback button and the PDF download. Reloading the page or losing Wi-Fi puts the player back in the same place. Exit removes the player from the leaderboard. Texts, fonts and direction follow the quiz language (English, German, Arabic).
+
+Add your own `public/assets/logo.png` and `public/assets/default-bg.jpg` (see `branding.json`); until then the browser shows harmless 404s for them.
+
+## Player PDF report
+
+After the quiz, every player can download a PDF with their own results. Requested after the first plan, so it was built over two milestones (both done).
 
 **What the PDF contains**
 - The app logo (from `branding.json`), the quiz title, the player's name, the date, and the score (points, percentage and rank).
@@ -156,7 +162,7 @@ After the quiz, every player can download a PDF with their own results. Requeste
 
 **How it works**
 - *Milestone 3 (done): the data.* After the quiz has finished, a player's connection can ask for `report` and receives only their own report: `{ quiz, player: { name, rank, points, maxPoints, percent }, questions: [{ text, answers: [{ text, correct, selected }], points, fraction, answered, played }] }`. It is refused with `not_finished` while the quiz is running, so nobody can use it to see answers early. It contains no other player's data, no ids and no tokens.
-- *Milestone 4 (planned): the screens.* A "Download PDF" button on the final screen. The browser fetches the report once the quiz ends and stores it on the phone, so the download still works after the admin closed the session. The PDF is built in the browser from the same report page (so Arabic and right-to-left text come out right and it works on phones). The libraries are served from this server, nothing is loaded from the internet.
+- *Milestone 4 (done): the screens.* A "Download PDF" button on the final screen. The browser fetches the report once the quiz ends and stores it on the phone, so the download still works after the admin closed the session. The PDF is built in the browser from the same report page (so Arabic and right-to-left text come out right and it works on phones). The libraries are served from this server, nothing is loaded from the internet.
 - Known limit: the pages are saved as images, so the text in the PDF cannot be selected or searched.
 
 ## Tests
