@@ -111,6 +111,25 @@ test('a whole quiz over sockets: no correct answers leak before the reveal', asy
   assert.equal(adminFinal.players.length, 2);
 });
 
+test('a player can fetch their own report only after the quiz ended', async () => {
+  const { code } = await newSession();
+  const a = await player();
+  await call(a, 'join', { code, name: 'Anna' });
+  assert.equal((await call(a, 'report', {})).error, 'not_finished');
+  await control(code, 'start');
+  await waitState(a, (s) => s.phase === 'answering');
+  await call(a, 'answer', { answerIds: ['a'] });
+  await control(code, 'end');
+  await waitState(a, (s) => s.phase === 'finished');
+  const res = await call(a, 'report', {});
+  assert.equal(res.ok, true);
+  assert.equal(res.report.player.name, 'Anna');
+  assert.equal(res.report.questions[0].answers.find((x) => x.id === 'a').selected, true);
+  assert.equal(res.report.questions[0].answers.find((x) => x.id === 'a').correct, true);
+  const stranger = await player();
+  assert.equal((await call(stranger, 'report', {})).error, 'not_joined');
+});
+
 test('answers are refused during the intro and after the question closed', async () => {
   const { code } = await newSession();
   client.manager.introMs = 400;

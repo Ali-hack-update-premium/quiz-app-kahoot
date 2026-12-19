@@ -398,6 +398,39 @@ class Session extends EventEmitter {
     };
   }
 
+  // The player's own take-home report: every question, what they picked, the right answers and their score.
+  // Only available once the quiz has finished, so it cannot be used to peek at answers during play.
+  playerReport(playerId) {
+    const player = this.players.get(playerId);
+    if (!player) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+    if (this.phase !== 'finished') throw new SessionError('not_finished', 'The report is available when the quiz has ended.');
+    const mine = this.#ranking().find((r) => r.p.id === playerId);
+    return {
+      version: 1,
+      sessionName: this.sessionName,
+      quiz: { title: this.quiz.title, language: this.quiz.language, dir: this.quiz.dir },
+      endedAt: new Date(this.endedAt).toISOString(),
+      player: { name: player.name, rank: mine.rank, playerCount: this.players.size, points: mine.points, maxPoints: mine.maxPoints, percent: mine.percent },
+      questions: this.questions.map((q, k) => {
+        const a = player.answers.get(k);
+        const played = this.revealed.has(k);
+        const selected = a ? a.selected : [];
+        return {
+          number: k + 1,
+          type: q.type,
+          text: q.text,
+          multiple: q.multiple,
+          weight: q.weight,
+          played,
+          answered: Boolean(a),
+          fraction: a && played ? scoring.fractionCorrect(q, selected) : 0,
+          points: a && played ? Math.round(scoring.questionPoints(q, selected) * 100) / 100 : 0,
+          answers: q.answers.map((x) => ({ id: x.id, text: x.text, correct: x.correct, selected: selected.includes(x.id) })),
+        };
+      }),
+    };
+  }
+
   adminState() {
     const rows = this.#ranking();
     const answered = [...this.players.values()].filter((p) => p.answers.has(this.index)).length;

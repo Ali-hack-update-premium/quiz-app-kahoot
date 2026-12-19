@@ -4,6 +4,7 @@
 //   join   { code, name, avatar }   -> { ok, token, state } | { ok:false, error, message }
 //   resume { code, token }          -> same; used after a dropped connection or page reload
 //   answer { answerIds: [..] }      -> { ok, state } | { ok:false, error }
+//   report {}                       -> { ok, report } | { ok:false, error:'not_finished' }   (own questions, answers, right answers, score; for the PDF)
 //   leave  {}                       -> { ok }          (the Exit button: removes the player from the leaderboard)
 // Server -> player: 'state' (the whole player view whenever something changed for them), 'closed' (admin closed the session).
 // Admin: 'watch' { code } -> { ok, state }; server pushes 'state' (admin view) and 'sessions' (list).
@@ -165,6 +166,18 @@ function attachSockets({ io, manager, adminAuth, throttleMs = 150 }) {
         const ids = isPlainObject(payload) && Array.isArray(payload.answerIds) ? payload.answerIds.slice(0, 10) : [];
         session.answer(playerId, ids);
         if (typeof ack === 'function') ack({ ok: true, state: session.playerState(playerId) });
+      } catch (err) {
+        fail(ack, err);
+      }
+    });
+
+    // After the quiz: the player's own report (for the PDF download). No payload.
+    socket.on('report', (payload, ack) => {
+      try {
+        const { session, playerId } = socket.data;
+        if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
+        const report = session.playerReport(playerId);
+        if (typeof ack === 'function') ack({ ok: true, report });
       } catch (err) {
         fail(ack, err);
       }

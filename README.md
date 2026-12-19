@@ -78,12 +78,14 @@ A Quiz Website, similar to Kahoot but more simple:
 - Keep state in memory during a session, and handle admin Next/Previous.
 - Add reconnect via a token and duplicate-name handling.
 - Test with a small socket script before building any UI.
+- Player report data for the PDF download: after the quiz ends, each player can fetch their own questions, picks, right answers and score (`report` socket event). The PDF itself is part of milestone 4.
 ## Milestone 4: Player UI
 - Build the join page with the logo, quiz background and name field.
 - Build the lobby with the header (logo, Feedback, Exit) and the hat avatar picker (SVG layers, pattern and color).
 - Build the question screen (3s large question, then answers and timer) and the waiting and reveal states.
 - Build the leaderboard (top 10 plus own rank, FLIP animation) and the end-of-session feedback layout.
 - Add the three language string files, RTL layout for Arabic, and bundled Latin and Arabic fonts.
+- **PDF report download** on the final screen (see "Player PDF report" below): button, report page, PDF file with logo, name and score, saved on the phone so it still works after the session is closed.
 ## Milestone 5: Admin session UI
 - Add the session list (previous sessions, templates) and the "Start session" button.
 - Build the lobby view with the QR code and live joined-players list, and enable Start once one player has joined.
@@ -142,6 +144,20 @@ Each question goes through these steps, all timed by the server:
 **Players and reconnecting**: the join answer contains a secret token. If the phone locks or the page reloads, the player resumes with the token and keeps their place. The Exit button removes the player from the leaderboard. The limit is 100 players per quiz; change it with `maxPlayers` in `config.json`.
 
 **Results**: when the quiz ends (or the admin closes a running session) the result is saved as `data/sessions/<QuizName>_<date and time>.txt` (JSON: the quiz as it was, every player's answers, times and scores, start and end time) and listed in the session history (`/api/admin/sessions/history`). Sessions run in memory while people play, so restarting the app during a quiz ends it without a result.
+
+## Player PDF report (planned feature)
+
+After the quiz, every player can download a PDF with their own results. Requested after the first plan, so it is split over two milestones.
+
+**What the PDF contains**
+- The app logo (from `branding.json`), the quiz title, the player's name, the date, and the score (points, percentage and rank).
+- Every question with all its answers. For each answer it shows whether the player picked it and whether it is a right answer, and for each question the points the player got (partial credit included). Questions that were never played (the admin ended the quiz early) are marked as not played.
+- The text is in the quiz language (English, German or Arabic, right-to-left for Arabic).
+
+**How it works**
+- *Milestone 3 (done): the data.* After the quiz has finished, a player's connection can ask for `report` and receives only their own report: `{ quiz, player: { name, rank, points, maxPoints, percent }, questions: [{ text, answers: [{ text, correct, selected }], points, fraction, answered, played }] }`. It is refused with `not_finished` while the quiz is running, so nobody can use it to see answers early. It contains no other player's data, no ids and no tokens.
+- *Milestone 4 (planned): the screens.* A "Download PDF" button on the final screen. The browser fetches the report once the quiz ends and stores it on the phone, so the download still works after the admin closed the session. The PDF is built in the browser from the same report page (so Arabic and right-to-left text come out right and it works on phones). The libraries are served from this server, nothing is loaded from the internet.
+- Known limit: the pages are saved as images, so the text in the PDF cannot be selected or searched.
 
 ## Tests
 

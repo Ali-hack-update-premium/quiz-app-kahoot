@@ -441,3 +441,69 @@ test('timers are cleared when a session is disposed', () => {
   s.dispose();
   assert.equal(clock.pending(), 0);
 });
+
+// ---------- player report (for the PDF download)
+
+function finishedGame() {
+  const { s, clock } = make();
+  const a = s.join({ name: 'Anna' });
+  const b = s.join({ name: 'Ben' });
+  s.start();
+  clock.advance(3000);
+  s.answer(a.id, ['a']);
+  s.answer(b.id, ['b']);
+  s.next();
+  clock.advance(3000);
+  s.answer(a.id, ['a']); // one of two correct answers
+  s.answer(b.id, ['a', 'c']);
+  s.next(); // q3: nobody answers
+  clock.advance(3000);
+  s.next(); // close q3
+  s.next(); // finish
+  return { s, a, b };
+}
+
+test('the report is refused until the quiz has finished', () => {
+  const { s, clock } = make();
+  const a = s.join({ name: 'Anna' });
+  assert.equal(code(() => s.playerReport(a.id)), 'not_finished');
+  s.start();
+  clock.advance(3000);
+  assert.equal(code(() => s.playerReport(a.id)), 'not_finished');
+  assert.equal(code(() => s.playerReport('nobody')), 'unknown_player');
+});
+test('the report has the player, score, every question, their picks and the right answers', () => {
+  const { s, a } = finishedGame();
+  assert.equal(s.phase, 'finished');
+  const r = s.playerReport(a.id);
+  assert.equal(r.quiz.title, 'Demo');
+  assert.equal(r.player.name, 'Anna');
+  assert.deepEqual([r.player.points, r.player.maxPoints, r.player.percent, r.player.rank, r.player.playerCount], [20, 40, 50, 1, 2]);
+  assert.equal(r.questions.length, 3);
+  const q1 = r.questions[0];
+  assert.equal(q1.text, 'Capital of France?'); // plain text
+  assert.deepEqual(q1.answers.map((x) => [x.id, x.text, x.correct, x.selected]), [['a', 'Paris', true, true], ['b', 'Rome', false, false], ['c', 'Oslo', false, false]]);
+  assert.deepEqual([q1.fraction, q1.points, q1.answered, q1.played], [1, 10, true, true]);
+  const q2 = r.questions[1];
+  assert.deepEqual([q2.fraction, q2.points], [0.5, 10]);
+  const q3 = r.questions[2];
+  assert.deepEqual([q3.answered, q3.points], [false, 0]);
+  assert.ok(r.endedAt);
+});
+test('the report contains only the player\'s own answers, never ids or tokens of other players', () => {
+  const { s, a, b } = finishedGame();
+  const text = JSON.stringify(s.playerReport(a.id));
+  assert.ok(!text.includes('Ben'));
+  assert.ok(!text.includes(a.token) && !text.includes(b.token) && !text.includes(a.id) && !text.includes(b.id));
+});
+test('questions that were never played count as 0 and are marked as not played', () => {
+  const { s, clock } = make();
+  const a = s.join({ name: 'Anna' });
+  s.start();
+  clock.advance(3000);
+  s.answer(a.id, ['a']);
+  s.end();
+  const r = s.playerReport(a.id);
+  assert.deepEqual(r.questions.map((q) => q.played), [true, false, false]);
+  assert.equal(r.player.points, 10);
+});
