@@ -28,6 +28,7 @@ before(async () => {
   cookie = await client.login();
   admin = client.api(cookie);
   client.manager.introMs = 30;
+  client.manager.maxActive = 1000; // these tests open many sessions
   assert.equal((await admin('POST', '/api/admin/templates', quiz)).status, 201);
 });
 after(() => {
