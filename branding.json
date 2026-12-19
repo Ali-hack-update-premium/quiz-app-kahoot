@@ -1,0 +1,41 @@
+{
+  "appName": "Quiz",
+  "tagline": "",
+  "logo": "/assets/logo.png",
+  "favicon": null,
+  "defaultBackground": "/assets/default-bg.jpg",
+  "theme": "auto",
+  "radius": "14px",
+  "fonts": {
+    "latin": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "arabic": "\"Noto Naskh Arabic\", \"Segoe UI\", Tahoma, Arial, sans-serif"
+  },
+  "fontFaces": [],
+  "colors": {
+    "light": {
+      "bg": "#f4f5fb",
+      "card": "#ffffff",
+      "text": "#1d1f2b",
+      "muted": "#6b6f85",
+      "border": "#d9dbe8",
+      "accent": "#5b4bdb",
+      "accentText": "#ffffff",
+      "error": "#c62828",
+      "success": "#2e7d32",
+      "overlay": "rgba(0, 0, 0, 0.45)"
+    },
+    "dark": {
+      "bg": "#14151d",
+      "card": "#1e2030",
+      "text": "#eceefa",
+      "muted": "#9a9eb8",
+      "border": "#34374d",
+      "accent": "#8b7dff",
+      "accentText": "#14151d",
+      "error": "#ff7a7a",
+      "success": "#66bb6a",
+      "overlay": "rgba(0, 0, 0, 0.55)"
+    }
+  },
+  "answerColors": ["#e21b3c", "#1368ce", "#d89e00", "#26890c"]
+}
