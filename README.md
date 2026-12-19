@@ -43,7 +43,7 @@ A Quiz Website, similar to Kahoot but more simple:
          * The Preview can contain a simple shadow profile image with a hat with different colors per user
          * Each User can select a different hat pattern and different colors
       * After the admin starts, the Users should have the questions and the answers displayed just like the admin, having the question looking bigger for the first 3 seconds, and then the answers show up. And being able to see the time limit
-      * After all questions have been answered, the Leader board stays open, and the option for a feedback is move down being slightly bigger, the session can then end but the user can still give feedback that will include the name he was in the session with and the session name.
+      * After all questions have been answered, the Leader board stays open, and the option for a feedback is move down being slightly bigger, the session can then end but the user can still give feedback that will include the name he was in the session with and the session name. The User have the option to download the quiz questions, his answers, and the right answers, in a PDF Format with the logo, his name, and his score.
 * Technical Requirements
    * Hosted Locally
    * Simple and efficient database for Quizzes and Quiz Templates
