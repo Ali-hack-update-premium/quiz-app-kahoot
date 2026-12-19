@@ -34,6 +34,7 @@ function normalizeConfig(cfg, env = process.env) {
     cookieSecret: cfg.cookieSecret,
     adminPasswordHash: cfg.adminPasswordHash,
     sessionHours: cfg.sessionHours || 8,
+    maxPlayers: Math.min(500, Math.max(1, Math.floor(Number(cfg.maxPlayers)) || 100)), // players per quiz
   };
 }
 

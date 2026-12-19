@@ -12,13 +12,24 @@ const { createBrandingStore } = require('./branding');
 const templatesRouter = require('./routes/templates');
 const backgroundsRouter = require('./routes/backgrounds');
 const { pruneOrphans } = require('./quiz/backgrounds');
+const { SessionManager } = require('./game/manager');
+const { attachSockets } = require('./game/sockets');
+const { isAllowedOrigin } = require('./game/origin');
+const { createSessionsRouter } = require('./routes/sessions');
+const { createPlayRouter } = require('./routes/play');
 const files = require('./storage/files');
 
 installProcessHandlers();
 
+const manager = new SessionManager({ maxPlayers: config.maxPlayers });
+const publicBaseUrl = () => buildPublicBaseUrl(config, lanAddress(config));
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+// Only pages served by this server (or the public tunnel address) may open sockets; messages stay small.
+const io = new Server(server, {
+  maxHttpBufferSize: 20_000,
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req, [buildPublicBaseUrl(config, lanAddress(config))])),
+});
 
 app.disable('x-powered-by');
 // Browsers must trust the declared type of uploaded files (backgrounds) and never guess a script type.
@@ -64,6 +75,8 @@ app.use('/api/admin', adminGate, authRouter);
 
 // --- Quiz designer API
 app.use('/api/admin/templates', adminGate, requireAdmin, templatesRouter);
+app.use('/api/admin/sessions', adminGate, requireAdmin, createSessionsRouter({ manager, getPublicBaseUrl: publicBaseUrl }));
+app.use('/api/session', createPlayRouter({ manager }));
 app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet
@@ -98,7 +111,10 @@ io.of('/admin').use((socket, next) => {
   return next(new Error('Not authorized'));
 });
 
+attachSockets({ io, manager });
+
 if (require.main === module) {
+  manager.startSweeper();
   try {
     pruneOrphans(); // remove background images that were uploaded but never used in a quiz
   } catch (err) {
@@ -125,4 +141,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, server, io, branding, publicBaseUrl: () => buildPublicBaseUrl(config, lanAddress(config)) };
+module.exports = { app, server, io, branding, manager, publicBaseUrl };

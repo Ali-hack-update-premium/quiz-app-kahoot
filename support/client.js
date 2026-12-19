@@ -1,7 +1,7 @@
 // Test helper for integration tests: starts the real server on a free port and logs in as admin.
 // Require ../support/env BEFORE this file.
 const { TEST_PASSWORD } = require('./env');
-const { server, io } = require('../server');
+const { server, io, manager } = require('../server');
 
 let base = null;
 
@@ -12,6 +12,7 @@ async function start() {
 }
 
 function stop() {
+  for (const s of manager.list()) manager.close(s.code); // no timers may keep the test process alive
   io.close();
   server.closeAllConnections?.();
 }
@@ -49,4 +50,4 @@ function api(cookie) {
   };
 }
 
-module.exports = { start, stop, login, api, url: () => base };
+module.exports = { start, stop, login, api, url: () => base, manager };
