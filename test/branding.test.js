@@ -20,6 +20,13 @@ test('the branding.json shipped with the project is valid and complete', () => {
   assert.deepEqual(branding, B.DEFAULTS);
 });
 
+test('the bundled font files exist on disk', () => {
+  for (const f of B.DEFAULTS.fontFaces) {
+    const file = path.join(__dirname, '..', 'node_modules', '@fontsource', f.src.replace(/^\/fonts\//, ''));
+    assert.ok(fs.existsSync(file), `${f.src} is missing (run npm install)`);
+  }
+});
+
 test('missing, null or wrongly typed input falls back to the defaults without throwing', () => {
   for (const raw of [undefined, null, [], 'text', 42]) {
     assert.doesNotThrow(() => norm(raw));

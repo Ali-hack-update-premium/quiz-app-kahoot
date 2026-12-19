@@ -17,10 +17,17 @@ const DEFAULTS = {
   defaultBackground: '/assets/default-bg.jpg',
   theme: 'auto',
   fonts: {
-    latin: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    latin: '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
     arabic: '"Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif',
   },
-  fontFaces: [],
+  // Fonts served by this app (the @fontsource packages), so no phone needs the internet to show Latin or Arabic text.
+  fontFaces: [
+    { family: 'Inter', src: '/fonts/inter/files/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { family: 'Inter', src: '/fonts/inter/files/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { family: 'Inter', src: '/fonts/inter/files/inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+    { family: 'Noto Naskh Arabic', src: '/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2', weight: '400', style: 'normal' },
+    { family: 'Noto Naskh Arabic', src: '/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   radius: '14px',
   colors: {
     light: {
@@ -134,7 +141,9 @@ function normalizeBranding(raw) {
     answerColors: pick('answerColors', input.answerColors, DEFAULTS.answerColors, check.answerColors),
   };
 
-  if (input.fontFaces !== undefined) {
+  if (input.fontFaces === undefined) {
+    out.fontFaces = DEFAULTS.fontFaces.map((f) => ({ ...f })); // not mentioned: use the bundled fonts. An empty list means "no font files".
+  } else {
     if (!Array.isArray(input.fontFaces)) {
       warnings.push('branding.json: "fontFaces" must be a list; ignoring it');
     } else {

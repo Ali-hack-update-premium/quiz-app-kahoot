@@ -48,6 +48,11 @@ app.use(cookieMiddleware);
 // --- Public: logo, default background and shared assets (players need these)
 app.use('/assets', express.static(path.join(__dirname, '..', 'public', 'assets')));
 app.use('/shared', express.static(path.join(__dirname, '..', 'public', 'shared')));
+// Fonts and the PDF libraries come from this server, so players never need the internet for them.
+app.use('/fonts', express.static(path.join(__dirname, '..', 'node_modules', '@fontsource'), { maxAge: '7d' }));
+const sendVendor = (...parts) => (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', ...parts), { maxAge: '7d' });
+app.get('/vendor/pdf/html2canvas.js', sendVendor('html2canvas', 'dist', 'html2canvas.min.js'));
+app.get('/vendor/pdf/jspdf.js', sendVendor('jspdf', 'dist', 'jspdf.umd.min.js'));
 app.use('/backgrounds', express.static(files.DIRS.backgrounds)); // follows the configured data folder
 
 // --- Theme and branding: one file (branding.json) drives every page. Public, because players need it too.
