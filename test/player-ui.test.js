@@ -112,6 +112,7 @@ test('three players play a whole quiz', { skip }, async () => {
   assert.ok((await anna.$$('.chips .chip')).length >= 10);
   const before = await anna.$eval('.avatar-preview', (n) => n.innerHTML);
   await (await anna.$$('.chips .chip'))[3].click();
+  await anna.waitForFunction((old) => document.querySelector('.avatar-preview').innerHTML !== old, { timeout: 3000 }, before).catch(() => {});
   assert.notEqual(await anna.$eval('.avatar-preview', (n) => n.innerHTML), before, 'choosing a hat changes the preview');
 
   await joinAs(anna, 'Anna');

@@ -95,7 +95,7 @@ A Quiz Website, similar to Kahoot but more simple:
 - Build the error log view, sorted by date, with expandable details and stack trace.
 - Build the feedback view, sorted by date, showing name, session name and message.
 - Polish the UI and fix small issues.
-## Milestone 7: Testing
+## Milestone 7: Testing (done)
 - Run the scoring unit tests.
 - Run a bot script with 100 simulated players answering together.
 - Check on a real phone: the QR join, Arabic RTL, and all three languages.
@@ -104,15 +104,55 @@ A Quiz Website, similar to Kahoot but more simple:
 
 ## Getting started
 
-1. Install Node.js 20 or newer.
-2. `npm install`
-3. `npm run setup` to choose the admin password (creates `config.json`, which is not committed).
-4. Put your logo at `public/assets/logo.png` and an optional default background at `public/assets/default-bg.jpg`.
-5. `npm start`, then open `http://localhost:3000/admin/`.
+1. Install Node.js 20 or newer (https://nodejs.org).
+2. In this folder run `npm install`.
+3. Run `npm run setup` and choose the admin password (at least 8 characters). This creates `config.json`, which is not committed to git.
+4. Put your logo at `public/assets/logo.png` and an optional default background at `public/assets/default-bg.jpg`. Colors, fonts and the app name are in `branding.json`.
+5. Run `npm start`. The address the admin opens (`http://localhost:3000/admin/`) and the address players use are printed in the console.
+6. Open `/admin/`, log in, make a quiz in **Quizzes**, then click **▶ Start session** beside it.
 
-Players join from phones on the same Wi-Fi, so the OS firewall must allow the chosen port. If the wrong network address is detected, set `publicHost` in `config.json`.
+### Network: same Wi-Fi, firewall, other networks
 
-Admin login is rate limited: 5 wrong passwords lock the client out for 15 minutes.
+Players must be able to reach your computer. There are three situations:
+
+| Players are... | What to do |
+|---|---|
+| on the same Wi-Fi or LAN as your computer | Nothing, if the firewall lets them in (below). The QR code contains your computer's local address. |
+| on another network, or on mobile data | Use the tunnel: `npm run public` (see "Opening the quiz to players on any network"). |
+| on a Wi-Fi where phones cannot see each other | Use the tunnel, or let your phone/computer create a hotspot and connect everybody to it. |
+
+**Firewall.** The computer that runs the app must accept incoming connections on the app's port (3000 unless you changed `port` in `config.json` or set `PORT`).
+- *Windows*: when Windows asks "Allow Node.js to communicate on these networks?" the first time, tick **Private networks** and Allow. To add it later (command prompt as administrator): `netsh advfirewall firewall add rule name="Quiz app" dir=in action=allow protocol=TCP localport=3000 profile=private`. Make sure your Wi-Fi is set to a *Private* network.
+- *macOS*: System Settings → Network → Firewall. Either leave the firewall off, or click **Options** and allow incoming connections for `node`.
+- *Linux*: with ufw `sudo ufw allow 3000/tcp`; with firewalld `sudo firewall-cmd --add-port=3000/tcp --permanent && sudo firewall-cmd --reload`.
+
+**Wi-Fi problems.** If the QR code opens nothing on the phones:
+- The phone must be on the same Wi-Fi as the computer (not on mobile data). Guest networks, hotels, schools and offices often have *client isolation*, which blocks phone-to-computer traffic. Use the tunnel or a hotspot there.
+- If the link shows the wrong address (for example from a VPN or a virtual network card), set it in `config.json`: `"publicHost": "192.168.1.20"`.
+- Test from a phone first: open `http://<computer address>:3000/play/` in the phone's browser.
+
+### Admin password
+
+- Chosen with `npm run setup`; only a salted hash is stored in `config.json`. To change it, run `npm run setup` again (your quizzes and results stay).
+- Five wrong passwords in a row lock that computer out for 15 minutes.
+- The admin pages and the admin API are only reachable from your local network, not through the tunnel (`adminLocalOnly`, default on). Only set `"adminLocalOnly": false` if you accept that anyone who can reach the tunnel address can try to log in.
+- Never share or commit `config.json` and the `data/` folder.
+
+### Your data
+
+Everything is in the `data/` folder next to the app (not in git): quizzes in `data/templates/`, uploaded backgrounds in `data/backgrounds/`, finished sessions in `data/sessions/`, and `data/app.db` (error log, feedback, session index) plus `data/report.key`. Back up by copying the whole folder while the app is stopped.
+
+### Troubleshooting
+
+| Problem | Likely cause |
+|---|---|
+| "config.json not found" | Run `npm run setup`. |
+| The quiz editor boxes are empty | `npm install` did not finish (the editor library is missing); run it again. |
+| Phones cannot open the link | Firewall, different network, or client isolation (see above). |
+| The link shows `localhost` or a strange address | Set `publicHost` (same Wi-Fi) or use `npm run public`. |
+| "Too many open sessions" | Close old ones on the **Sessions** page (limit 10 at a time). |
+| A player lost the page | Reopening the link puts them back in the same place; if the session is closed they still get the PDF and Feedback. |
+| Errors you do not understand | Look at **Error log** in the admin menu. |
 
 ## Quiz Designer
 
@@ -186,9 +226,19 @@ After the quiz, every player can download a PDF with their own results. Requeste
 
 ## Tests
 
-Run `npm test`. Tests that drive a real browser (`test/ui.test.js`) need Chrome or Edge installed and skip themselves otherwise; set `CHROME_PATH` to use a specific browser.
+- `npm test` runs all unit and integration tests (about 400). They use Node's built-in test runner and a throwaway data folder, config and branding (see `support/env.js`), so they never touch your real quizzes, sessions or password.
+- Tests that drive a real browser (`ui`, `player-ui`, `admin-sessions-ui`, `layout`, `logs`, `report-pdf` partly) need Chrome or Edge installed and skip themselves otherwise; set `CHROME_PATH` to use a specific browser. Some PDF checks need `pdftotext`/`pdfinfo` (poppler) and also skip without them.
+- `test/layout.test.js` plays a quiz on a 320 px phone in English, German and Arabic and checks that nothing sticks out of the screen and that Arabic is mirrored; it also checks the admin pages in a narrow window.
+- **Load test** with simulated players: start the app, then run `npm run loadtest -- --password "<admin password>"`. 100 bots join, play a 3 question quiz, fetch their reports, and 10 of them download the PDF at the same time. It prints how long each step took (median, 95th percentile, slowest) and fails if one is slower than 3 seconds (`--max-ms`). Other options: `--url http://192.168.1.20:3000`, `--players`, `--questions`, `--time`, `--pdfs`. It uses a temporary quiz that it deletes again. Example result on a laptop: every step under 100 ms and 10 PDFs at once in about 0.35 s.
 
-Run `npm test`. Tests use Node's built-in test runner and a throwaway data folder and config (see `support/env.js`), so they never touch your real quizzes, sessions or password. Every milestone adds its own tests in `test/`.
+### Check on real phones (manual)
+
+Automated tests cannot replace a quick look on real devices before an event:
+1. Start a session, scan the QR code with an iPhone and an Android phone (same Wi-Fi, and once through the tunnel on mobile data).
+2. Join, change the hat, lock the phone for 20 seconds, unlock: you should still be in the lobby.
+3. Play a question: the big question for 3 seconds, then the answers with a running countdown. Answer, check "Answer sent", see the right answers and the leaderboard.
+4. Repeat once with an Arabic quiz (everything mirrored) and once with a German quiz.
+5. At the end: download the PDF, send feedback, press Exit with another phone and see it disappear from the leaderboard.
 
 ## Opening the quiz to players on any network (tunnel)
 
