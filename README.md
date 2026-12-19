@@ -85,7 +85,7 @@ A Quiz Website, similar to Kahoot but more simple:
 - Build the question screen (3s large question, then answers and timer) and the waiting and reveal states.
 - Build the leaderboard (top 10 plus own rank, FLIP animation) and the end-of-session feedback layout.
 - Add the three language string files, RTL layout for Arabic, and bundled Latin and Arabic fonts.
-- **PDF report download** on the final screen (see "Player PDF report" below): button, report page, PDF file with logo, name and score, saved on the phone so it still works after the session is closed.
+- **PDF report download** on the final screen (see "Player PDF report" below): button, report page, PDF with logo, name and score (real text, built on the server), the report is saved on the phone so it still works after the session is closed.
 ## Milestone 5: Admin session UI
 - Add the session list (previous sessions, templates) and the "Start session" button.
 - Build the lobby view with the QR code and live joined-players list, and enable Start once one player has joined.
@@ -161,9 +161,10 @@ After the quiz, every player can download a PDF with their own results. Requeste
 - The text is in the quiz language (English, German or Arabic, right-to-left for Arabic).
 
 **How it works**
-- *Milestone 3 (done): the data.* After the quiz has finished, a player's connection can ask for `report` and receives only their own report: `{ quiz, player: { name, rank, points, maxPoints, percent }, questions: [{ text, answers: [{ text, correct, selected }], points, fraction, answered, played }] }`. It is refused with `not_finished` while the quiz is running, so nobody can use it to see answers early. It contains no other player's data, no ids and no tokens.
-- *Milestone 4 (done): the screens.* A "Download PDF" button on the final screen. The browser fetches the report once the quiz ends and stores it on the phone, so the download still works after the admin closed the session. The PDF is built in the browser from the same report page (so Arabic and right-to-left text come out right and it works on phones). The libraries are served from this server, nothing is loaded from the internet.
-- Known limit: the pages are saved as images, so the text in the PDF cannot be selected or searched.
+- *Data (milestone 3).* After the quiz has finished, a player's connection can ask for `report` and receives only their own report: `{ quiz, player: { name, rank, points, maxPoints, percent }, questions: [{ text, answers: [{ text, correct, selected }], points, fraction, answered, played }] }`, plus a signature. It is refused with `not_finished` while the quiz is running, so nobody can use it to see answers early. It contains no other player's data, no ids and no tokens.
+- *PDF (milestone 4).* The phone keeps the report and its signature, and sends them to `POST /api/report/pdf`; the **server** builds the PDF with PDFKit and sends it back as a download. This way it also works after the admin closed the session. The signature (an HMAC with a secret key in `data/report.key`, created on first start) means the server only makes PDFs from genuine results, so nobody can invent a result and get an official-looking PDF with your logo.
+- The PDF contains **real text** (selectable, searchable). Fonts (Inter, Noto Naskh Arabic) are embedded from the bundled font packages; Arabic letters are shaped and mixed right-to-left / left-to-right lines are ordered on the server. The check marks are drawn as shapes.
+- Known limits: characters that none of the bundled fonts have (emoji, Chinese, Cyrillic) print as `?`. Copying Arabic text out of a PDF works best in Adobe Reader and browsers that honor the stored reading-order text; some viewers (for example Poppler's `pdftotext`) return Arabic letters in visual order. What you see on the page is always correct.
 
 ## Tests
 

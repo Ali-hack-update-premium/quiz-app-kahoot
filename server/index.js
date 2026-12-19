@@ -17,6 +17,7 @@ const { attachSockets } = require('./game/sockets');
 const { isAllowedOrigin } = require('./game/origin');
 const { createSessionsRouter } = require('./routes/sessions');
 const { createPlayRouter } = require('./routes/play');
+const { createReportRouter } = require('./routes/report');
 const { createFeedbackRouter } = require('./routes/feedback');
 const files = require('./storage/files');
 
@@ -49,11 +50,8 @@ app.use(cookieMiddleware);
 // --- Public: logo, default background and shared assets (players need these)
 app.use('/assets', express.static(path.join(__dirname, '..', 'public', 'assets')));
 app.use('/shared', express.static(path.join(__dirname, '..', 'public', 'shared')));
-// Fonts and the PDF libraries come from this server, so players never need the internet for them.
+// Fonts come from this server, so players never need the internet for them.
 app.use('/fonts', express.static(path.join(__dirname, '..', 'node_modules', '@fontsource'), { maxAge: '7d' }));
-const sendVendor = (...parts) => (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', ...parts), { maxAge: '7d' });
-app.get('/vendor/pdf/html2canvas.js', sendVendor('html2canvas', 'dist', 'html2canvas.min.js'));
-app.get('/vendor/pdf/jspdf.js', sendVendor('jspdf', 'dist', 'jspdf.umd.min.js'));
 app.use('/backgrounds', express.static(files.DIRS.backgrounds)); // follows the configured data folder
 
 // --- Theme and branding: one file (branding.json) drives every page. Public, because players need it too.
@@ -84,6 +82,7 @@ app.use('/api/admin/templates', adminGate, requireAdmin, templatesRouter);
 app.use('/api/admin/sessions', adminGate, requireAdmin, createSessionsRouter({ manager, getPublicBaseUrl: publicBaseUrl }));
 app.use('/api/session', createPlayRouter({ manager }));
 app.use('/api/feedback', createFeedbackRouter({ manager }));
+app.use('/api/report', createReportRouter({ branding, logError }));
 app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet

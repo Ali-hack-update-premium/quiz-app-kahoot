@@ -577,10 +577,12 @@
 
   // ---------- report / PDF
 
+  // The report and the server's signature are kept on the phone, so the download works after the session was closed.
   function loadCachedReport() {
     try {
       const raw = storage.getItem(L.reportKey(app.sessionName));
-      app.report = raw ? JSON.parse(raw) : null;
+      const saved = raw ? JSON.parse(raw) : null;
+      app.report = saved && saved.report && saved.sig ? saved : null;
     } catch {
       app.report = null;
     }
@@ -589,23 +591,14 @@
     if (!app.socket || !app.socket.connected) return;
     app.socket.emit('report', {}, (res) => {
       if (res && res.ok) {
-        app.report = res.report;
+        app.report = { report: res.report, sig: res.sig };
         try {
-          storage.setItem(L.reportKey(app.sessionName), JSON.stringify(res.report));
+          storage.setItem(L.reportKey(app.sessionName), JSON.stringify(app.report));
         } catch {
           /* storage full or blocked: the report is still kept in memory */
         }
       }
       if (done) done();
-    });
-  }
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error(`could not load ${src}`));
-      document.head.append(s);
     });
   }
   async function downloadPdf(button) {
@@ -614,8 +607,17 @@
     button.disabled = true;
     button.textContent = t('preparingPdf');
     try {
-      if (!window.PlayReport) await loadScript('/play/report.js');
-      await window.PlayReport.download(app.report, { brand: window.BRAND || {} });
+      const res = await fetch('/api/report/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(app.report) });
+      if (!res.ok) throw new Error(`PDF request failed (${res.status})`);
+      const blob = await res.blob();
+      const match = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('Content-Disposition') || '');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = match ? decodeURIComponent(match[1]) : 'report.pdf';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     } catch (err) {
       reportClientError(err);
       banner(t('pdfFailed'), { error: true });

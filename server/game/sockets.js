@@ -5,7 +5,7 @@
 //   resume { code, token }          -> same; used after a dropped connection or page reload
 //   answer { answerIds: [..] }      -> { ok, state } | { ok:false, error }
 //   avatar { avatar }               -> { ok, state }  (lobby only)
-//   report {}                       -> { ok, report } | { ok:false, error:'not_finished' }   (own questions, answers, right answers, score; for the PDF)
+//   report {}                       -> { ok, report, sig } | { ok:false, error:'not_finished' }   (own questions, answers, right answers, score; for the PDF)
 //   leave  {}                       -> { ok }          (the Exit button: removes the player from the leaderboard)
 // Server -> player: 'state' (the whole player view whenever something changed for them), 'closed' (admin closed the session).
 // Admin: 'watch' { code } -> { ok, state }; server pushes 'state' (admin view) and 'sessions' (list).
@@ -13,6 +13,7 @@ const { SessionError } = require('./session');
 const { createLimiter } = require('../ratelimit');
 const { clientIp } = require('../network');
 const { logError } = require('../logger');
+const { sign } = require('../report/sign');
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : '');
@@ -190,7 +191,7 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 150 }) {
         const { session, playerId } = socket.data;
         if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
         const report = session.playerReport(playerId);
-        if (typeof ack === 'function') ack({ ok: true, report });
+        if (typeof ack === 'function') ack({ ok: true, report, sig: sign(report) });
       } catch (err) {
         fail(ack, err);
       }

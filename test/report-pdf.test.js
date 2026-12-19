@@ -1,147 +1,202 @@
-// Builds a real PDF in a real browser: right pages, Arabic and German text, logo missing or present.
+// The server builds the player's PDF with real text. These tests read the finished files back.
 require('../support/env');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { buildPdf, fileName } = require('../server/report/pdf');
+const { sign, verify } = require('../server/report/sign');
+const { Layout } = require('../server/report/text');
 const client = require('../support/client');
-const browserHelper = require('../support/browser');
 
-const skip = browserHelper.findChrome() ? false : 'Chrome not found';
-let base, browser, page;
+const have = (cmd) => spawnSync('which', [cmd]).status === 0;
+const skipTools = have('pdftotext') && have('pdfinfo') ? false : 'pdftotext/pdfinfo (poppler) not installed';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-'));
+let n = 0;
+function readPdf(buffer) {
+  const file = path.join(tmp, `r${n++}.pdf`);
+  fs.writeFileSync(file, buffer);
+  const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+  const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' });
+  const fonts = execFileSync('pdffonts', [file], { encoding: 'utf8' });
+  return { text, pages: Number(/Pages:\s+(\d+)/.exec(info)[1]), info, fonts, file };
+}
 
-const report = (over = {}) => ({
+const q = (number, text, answers, extra = {}) => ({ number, type: 'mcq', text, weight: 10, played: true, answered: true, points: 10, fraction: 1, multiple: false, answers, ...extra });
+const ans = (id, text, correct, selected) => ({ id, text, correct, selected });
+const report = (over = {}, questions) => ({
   version: 1,
-  sessionName: 'Demo_2026-12-19_15-00-00',
+  sessionName: 'Geography_2026-01-02_10-00-00',
   quiz: { title: 'Geography', language: 'en', dir: 'ltr' },
-  endedAt: '2026-12-19T14:30:00.000Z',
-  player: { name: 'Anna', rank: 2, playerCount: 5, points: 15, maxPoints: 30, percent: 50 },
-  questions: [
-    { number: 1, type: 'mcq', text: 'What is the capital of France?', multiple: false, weight: 10, played: true, answered: true, fraction: 1, points: 10, answers: [{ id: 'a', text: 'Paris', correct: true, selected: true }, { id: 'b', text: 'Rome', correct: false, selected: false }] },
-    { number: 2, type: 'mcq', text: 'Which are primary colors?', multiple: true, weight: 10, played: true, answered: true, fraction: 0.5, points: 5, answers: [{ id: 'a', text: 'Red', correct: true, selected: true }, { id: 'b', text: 'Green', correct: false, selected: false }, { id: 'c', text: 'Blue', correct: true, selected: false }] },
-    { number: 3, type: 'tf', text: 'The sky is blue.', multiple: false, weight: 10, played: true, answered: true, fraction: 0, points: 0, answers: [{ id: 'true', text: '', correct: true, selected: false }, { id: 'false', text: '', correct: false, selected: true }] },
+  endedAt: '2026-01-02T10:30:00.000Z',
+  player: { name: 'Anna', rank: 2, playerCount: 5, points: 10, maxPoints: 20, percent: 50 },
+  questions: questions || [
+    q(1, 'Capital of France?', [ans('a', 'Paris', true, true), ans('b', 'Rome', false, false)]),
+    { ...q(2, 'The sky is blue.', [ans('true', '', true, false), ans('false', '', false, true)]), type: 'tf', points: 0, fraction: 0 },
   ],
   ...over,
 });
 
+test('the PDF has real, selectable text', { skip: skipTools }, async () => {
+  const { text, pages, fonts } = readPdf(await buildPdf(report(), { appName: 'Quiz' }));
+  assert.equal(pages, 1);
+  assert.match(text, /1\s*\/\s*1/);
+  for (const word of ['Geography', 'Anna', 'Capital of France?', 'Paris', 'Rome', 'The sky is blue.', '50%']) assert.ok(text.includes(word), `missing ${word}`);
+  assert.match(fonts, /Inter/i);
+});
+
+test('German umlauts and ß are kept', { skip: skipTools }, async () => {
+  const r = report({ quiz: { title: 'Größe & Maße', language: 'de', dir: 'ltr' }, player: { name: 'Jörg Müller', rank: 1, playerCount: 1, points: 10, maxPoints: 10, percent: 100 } }, [q(1, 'Wie groß ist die Zugspitze? Äpfel, Öl, Übung.', [ans('a', 'Höhe: 2962 m', true, true), ans('b', 'Fuß', false, false)])]);
+  const { text } = readPdf(await buildPdf(r));
+  for (const word of ['Jörg Müller', 'Größe', 'Äpfel, Öl, Übung.', 'Höhe: 2962 m', 'Fuß', 'Bericht']) assert.ok(text.includes(word), `missing ${word}`);
+  assert.match(text, /richtig|Richtig/); // German labels
+});
+
+test('Arabic: right-to-left text is embedded with the Arabic font and the text is in the file', { skip: skipTools }, async () => {
+  const r = report({ quiz: { title: 'الجغرافيا', language: 'ar', dir: 'rtl' }, player: { name: 'سارة', rank: 1, playerCount: 3, points: 10, maxPoints: 10, percent: 100 } }, [q(1, 'ما هي عاصمة فرنسا؟', [ans('a', 'باريس', true, true), ans('b', 'روما Rome 12', false, false)])]);
+  const { fonts, pages, file } = readPdf(await buildPdf(r));
+  assert.equal(pages, 1);
+  assert.match(fonts, /Naskh/i);
+  // the raw file carries the text in reading order for readers that honor it (ActualText)
+  const raw = fs.readFileSync(file).toString('latin1');
+  const hex = (s) => Array.from(s).map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+  assert.ok(raw.includes(hex('باريس')) || execFileSync('qpdf', ['--qdf', '--object-streams=disable', file, '-'], { encoding: 'latin1', maxBuffer: 1 << 26 }).includes(hex('باريس')), 'Arabic reading-order text present');
+});
+
+test('many questions break across pages and the page numbers are right', { skip: skipTools }, async () => {
+  const many = Array.from({ length: 40 }, (_, i) => q(i + 1, `Question number ${i + 1} ${'with a long text '.repeat(6)}`, [ans('a', 'First', true, true), ans('b', 'Second', false, false), ans('c', 'Third', false, false)]));
+  const { text, pages } = readPdf(await buildPdf(report({}, many)));
+  assert.ok(pages >= 4, `pages: ${pages}`);
+  assert.ok(new RegExp(`${pages}\\s*/\\s*${pages}`).test(text) && new RegExp(`1\\s*/\\s*${pages}`).test(text));
+  assert.ok(text.includes('Question number 40'));
+});
+
+test('a single huge answer is split over pages instead of being lost', { skip: skipTools }, async () => {
+  const big = Array.from({ length: 400 }, (_, i) => `word${i}`).join(' ');
+  const { text, pages } = readPdf(await buildPdf(report({}, [q(1, 'Huge', [ans('a', big, true, true)])])));
+  assert.ok(pages >= 2);
+  assert.ok(text.includes('word0') && text.includes('word399'));
+});
+
+test('a very long word without spaces is cut to fit the page', { skip: skipTools }, async () => {
+  const { text } = readPdf(await buildPdf(report({}, [q(1, 'x'.repeat(600), [ans('a', 'y'.repeat(300), true, true)])])));
+  assert.ok(text.replace(/\s/g, '').includes('x'.repeat(600)));
+});
+
+test('characters no bundled font has show as ? and nothing crashes', { skip: skipTools }, async () => {
+  const { text } = readPdf(await buildPdf(report({}, [q(1, 'Emoji 😀 and 日本語 here', [ans('a', 'ok', true, true)])])));
+  assert.ok(text.includes('Emoji') && text.includes('here'));
+});
+
+test('control and direction-override characters are removed from the text', { skip: skipTools }, async () => {
+  const { text } = readPdf(await buildPdf(report({ player: { name: 'Eve\u202Etxet', rank: 1, playerCount: 1, points: 0, maxPoints: 10, percent: 0 } })));
+  assert.ok(text.includes('Evetxet'));
+});
+
+test('a missing or broken logo just means no logo', { skip: skipTools }, async () => {
+  for (const logo of ['/assets/nope.png', '/assets/../../package.json', 'http://example.com/x.png', undefined]) {
+    const { pages } = readPdf(await buildPdf(report(), { appName: 'Quiz', logo }));
+    assert.equal(pages, 1, String(logo));
+  }
+});
+
+test('questions that were not played are marked', { skip: skipTools }, async () => {
+  const { text } = readPdf(await buildPdf(report({}, [q(1, 'Never shown', [ans('a', 'A', true, false)], { played: false, answered: false, points: 0 })])));
+  assert.match(text, /not played/i);
+});
+
+test('file names are safe', () => {
+  assert.equal(fileName(report()), 'Geography_Anna.pdf');
+  assert.equal(fileName(report({ quiz: { title: '../../etc/passwd', language: 'en' }, player: { name: 'a/b\\c:d', rank: 1, playerCount: 1, points: 0, maxPoints: 1, percent: 0 } })), 'etcpasswd_abcd.pdf');
+});
+
+test('the signature accepts untouched reports only', () => {
+  const r = report();
+  const sig = sign(r);
+  assert.equal(verify(JSON.parse(JSON.stringify(r)), sig), true);
+  const forged = JSON.parse(JSON.stringify(r));
+  forged.player.percent = 100;
+  assert.equal(verify(forged, sig), false);
+  assert.equal(verify(r, 'nonsense'), false);
+  assert.equal(verify(r, undefined), false);
+  assert.equal(verify(null, sig), false);
+});
+
+test('mixed text: the bidi layout puts Arabic words and Latin numbers in the right visual order', () => {
+  const doc = new (require('pdfkit'))();
+  const L = new Layout(doc);
+  const [line] = L.wrap('باريس Rome 12', { size: 11, maxWidth: 400, rtl: true });
+  const shown = line.pieces.filter((p) => p.kind !== 'space').map((p) => p.text);
+  // right-to-left paragraph: the Arabic word comes first in reading order, so it is drawn at the far right
+  assert.deepEqual(shown, ['Rome', '12', 'باريس'].map((x) => x));
+});
+
+test('long text wraps into several lines inside the width', () => {
+  const doc = new (require('pdfkit'))();
+  const L = new Layout(doc);
+  const lines = L.wrap('lorem ipsum dolor sit amet '.repeat(20), { size: 11, maxWidth: 200, rtl: false });
+  assert.ok(lines.length > 5);
+  assert.ok(lines.every((l) => l.width <= 200 + 0.01));
+});
+
+// ---- over HTTP
+let base, anon, admin;
 before(async () => {
-  if (skip) return;
   base = await client.start();
-  browser = await browserHelper.launch();
-  page = await browser.newPage();
-  await page.goto(`${base}/admin/login.html`); // any page of this server, with the theme and scripts
-  await page.addScriptTag({ url: '/shared/i18n.js' });
-  await page.addScriptTag({ url: '/shared/brand.js' });
-  await page.addScriptTag({ url: '/play/report.js' });
+  anon = client.api(null);
+  admin = client.api(await client.login());
 });
-after(async () => {
-  if (browser) await browser.close();
-  if (!skip) client.stop();
+after(() => client.stop());
+
+test('POST /api/report/pdf: a signed report becomes a PDF download', { skip: skipTools }, async () => {
+  const r = report();
+  const res = await fetch(`${base}/api/report/pdf`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ report: r, sig: sign(r) }) });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/pdf');
+  assert.match(res.headers.get('content-disposition'), /filename\*=UTF-8''Geography_Anna\.pdf/);
+  const buf = Buffer.from(await res.arrayBuffer());
+  assert.equal(buf.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(readPdf(buf).text.includes('Anna'));
 });
 
-const makePdf = (rep, brand = {}) =>
-  page.evaluate(async (r, b) => {
-    const doc = await window.PlayReport.createPdf(r, { brand: b });
-    return { pages: doc.getNumberOfPages(), bytes: Array.from(new Uint8Array(doc.output('arraybuffer'))) };
-  }, rep, brand);
+test('POST /api/report/pdf refuses forged, unsigned and malformed reports', async () => {
+  const post = (body) => fetch(`${base}/api/report/pdf`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const r = report();
+  const forged = { ...r, player: { ...r.player, percent: 100 } };
+  assert.equal((await post({ report: forged, sig: sign(r) })).status, 400);
+  assert.equal((await post({ report: r })).status, 400);
+  assert.equal((await post({})).status, 400);
+  assert.equal((await post('[1,2')).status, 400);
+  assert.equal((await post({ report: 'x', sig: 5 })).status, 400);
+});
 
-function inspect(bytes) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-')), 'r.pdf');
-  fs.writeFileSync(file, Buffer.from(bytes));
-  const info = execFileSync('pdfinfo', [file]).toString();
-  return { file, info };
-}
-const hasPdfTools = (() => {
+test('a real finished session produces a signed report and a PDF with the right content', { skip: skipTools }, async () => {
+  const { connect, call, waitState } = require('../support/sockets');
+  client.manager.introMs = 30;
+  client.manager.maxActive = 1000;
+  const quiz = { title: 'Real Flow', language: 'de', background: null, questions: [{ type: 'mcq', text: '<p>Größte Stadt?</p>', answers: [{ id: 'a', text: 'Berlin', correct: true }, { id: 'b', text: 'Köln', correct: false }], timeLimitSec: 30, weight: 10 }] };
+  assert.equal((await admin('POST', '/api/admin/templates', quiz)).status, 201);
+  const { code } = (await admin('POST', '/api/admin/sessions', { quiz: 'Real Flow' })).body;
+  const p = await connect(base, '/play');
   try {
-    execFileSync('pdfinfo', ['-v'], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
+    await call(p, 'join', { code, name: 'Jörg' });
+    await admin('POST', `/api/admin/sessions/${code}/start`);
+    await waitState(p, (s) => s.phase === 'answering');
+    await call(p, 'answer', { answerIds: ['a'] });
+    await admin('POST', `/api/admin/sessions/${code}/end`);
+    await waitState(p, (s) => s.phase === 'finished');
+    const res = await call(p, 'report', {});
+    assert.equal(res.ok, true);
+    assert.equal(verify(res.report, res.sig), true);
+    // the phone stores it as JSON: the signature must survive that round trip
+    const stored = JSON.parse(JSON.stringify({ report: res.report, sig: res.sig }));
+    const pdf = await fetch(`${base}/api/report/pdf`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stored) });
+    assert.equal(pdf.status, 200);
+    const { text } = readPdf(Buffer.from(await pdf.arrayBuffer()));
+    for (const word of ['Jörg', 'Real Flow', 'Größte Stadt?', 'Berlin', 'Köln', '100%']) assert.ok(text.includes(word), `missing ${word}`);
+  } finally {
+    p.close();
   }
-})();
-
-test('the report becomes a valid one page PDF with the name and score', { skip }, async () => {
-  const out = await makePdf(report());
-  assert.equal(out.pages, 1);
-  assert.equal(Buffer.from(out.bytes.slice(0, 5)).toString(), '%PDF-');
-  if (hasPdfTools) assert.match(inspect(out.bytes).info, /Title:\s+Geography - Anna[\s\S]*Pages:\s+1/);
-});
-
-test('the report page shows the player, score, rank and every answer with the right marks', { skip }, async () => {
-  const text = await page.evaluate((r) => {
-    const { sheet } = window.PlayReport.build(r, { brand: { appName: 'My Quiz' } });
-    return { text: sheet.innerText || sheet.textContent, right: sheet.querySelectorAll('.rp-a.right').length, wrong: sheet.querySelectorAll('.rp-a.wrongpick').length, dir: sheet.dir };
-  }, report());
-  for (const s of ['Quiz report', 'Anna', '50%', '15 of 30 points', '2 of 5', 'Geography', 'My Quiz', 'Paris', 'Your pick', 'Right answer', 'True', 'False']) assert.ok(text.text.includes(s), s);
-  assert.equal(text.right, 4); // Paris, Red, Blue, True
-  assert.equal(text.wrong, 1); // False was picked but is wrong
-  assert.equal(text.dir, 'ltr');
-});
-
-test('long quizzes use several pages and never fail', { skip }, async () => {
-  const many = report();
-  many.questions = Array.from({ length: 40 }, (_, i) => ({ ...many.questions[0], number: i + 1, text: `Question number ${i + 1}: ${'word '.repeat(20)}` }));
-  const out = await makePdf(many);
-  assert.ok(out.pages >= 4 && out.pages <= 12, `pages: ${out.pages}`);
-});
-
-test('a question taller than a page is cut into slices instead of failing', { skip }, async () => {
-  const huge = report();
-  huge.questions[0].text = 'Very long question. '.repeat(900);
-  const out = await makePdf(huge);
-  assert.ok(out.pages >= 3);
-});
-
-test('Arabic reports are right-to-left, with Arabic labels, and German reports use German labels', { skip }, async () => {
-  const ar = await page.evaluate((r) => {
-    const { sheet } = window.PlayReport.build(r, {});
-    return { dir: sheet.dir, text: sheet.textContent };
-  }, report({ quiz: { title: 'اختبار', language: 'ar', dir: 'rtl' } }));
-  assert.equal(ar.dir, 'rtl');
-  assert.ok(ar.text.includes('تقرير الاختبار'));
-  assert.ok(ar.text.includes('صح')); // True/False labels in Arabic
-  const de = await page.evaluate((r) => window.PlayReport.build(r, {}).sheet.textContent, report({ quiz: { title: 'Erdkunde', language: 'de', dir: 'ltr' } }));
-  assert.ok(de.includes('Quiz-Bericht') && de.includes('Richtige Antwort') && de.includes('Wahr'));
-  const out = await makePdf(report({ quiz: { title: 'اختبار', language: 'ar', dir: 'rtl' } }));
-  assert.equal(out.pages, 1);
-});
-
-test('hostile text in names and answers stays plain text', { skip }, async () => {
-  const evil = report();
-  evil.player.name = '<img src=x onerror="window.__pwned=1">';
-  evil.questions[0].text = '<script>window.__pwned=1</script>';
-  evil.questions[0].answers[0].text = '<b onmouseover=1>x</b>';
-  const result = await page.evaluate(async (r) => {
-    const { sheet } = window.PlayReport.build(r, {});
-    document.body.append(sheet);
-    await new Promise((res) => setTimeout(res, 100));
-    const out = { pwned: window.__pwned === 1, imgs: sheet.querySelectorAll('img[onerror]').length, scripts: sheet.querySelectorAll('script').length, bolds: sheet.querySelectorAll('b').length };
-    sheet.remove();
-    return out;
-  }, evil);
-  assert.deepEqual(result, { pwned: false, imgs: 0, scripts: 0, bolds: 0 });
-});
-
-test('the file name is safe', { skip }, async () => {
-  const name = await page.evaluate((r) => window.PlayReport.fileName(r), report({ quiz: { title: '../../etc/pass:wd*', language: 'en', dir: 'ltr' }, player: { ...report().player, name: 'A/B\\C' } }));
-  assert.match(name, /^[\p{L}\p{N} ._-]+\.pdf$/u);
-  assert.ok(!name.includes('/') && !name.includes('\\') && !name.includes(':'));
-});
-
-test('a real download writes a PDF file', { skip }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dl-'));
-  const cdp = await page.createCDPSession();
-  await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
-  await page.evaluate((r) => window.PlayReport.download(r, {}), report());
-  let files = [];
-  for (let i = 0; i < 50 && !files.some((f) => f.endsWith('.pdf')); i++) {
-    await new Promise((r) => setTimeout(r, 100));
-    files = fs.readdirSync(dir);
-  }
-  const pdf = files.find((f) => f.endsWith('.pdf'));
-  assert.ok(pdf, `files: ${files}`);
-  assert.equal(pdf, 'Geography_Anna.pdf');
-  assert.equal(fs.readFileSync(path.join(dir, pdf)).subarray(0, 5).toString(), '%PDF-');
 });

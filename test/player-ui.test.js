@@ -208,6 +208,9 @@ test('three players play a whole quiz', { skip }, async () => {
   }
   assert.equal(pdf, 'Player Quiz_Anna.pdf');
   assert.equal(fs.readFileSync(path.join(dir, pdf)).subarray(0, 5).toString(), '%PDF-');
+  // the text in it is real text
+  const pdfText = require('node:child_process').spawnSync('pdftotext', [path.join(dir, pdf), '-'], { encoding: 'utf8' });
+  if (pdfText.status === 0) for (const word of ['Anna', 'Player Quiz', 'Capital of France?', '75%']) assert.ok(pdfText.stdout.includes(word), `PDF text lacks ${word}`);
 
   // feedback from the big button reaches the database with name and session name
   await anna.click('.feedback-big');

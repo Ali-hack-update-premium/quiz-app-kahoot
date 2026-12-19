@@ -17,13 +17,6 @@ test('bundled fonts are served to everyone', async () => {
     assert.ok((await res.arrayBuffer()).byteLength > 1000);
   }
 });
-test('the PDF libraries are served from this server', async () => {
-  for (const f of ['/vendor/pdf/html2canvas.js', '/vendor/pdf/jspdf.js']) {
-    const res = await fetch(base + f);
-    assert.equal(res.status, 200, f);
-    assert.match(res.headers.get('content-type'), /javascript/);
-  }
-});
 test('the font route cannot be used to read other files', async () => {
   for (const f of ['/fonts/../../package.json', '/fonts/%2e%2e/%2e%2e/config.json', '/fonts/inter/package.json%00']) {
     const res = await fetch(base + f);
