@@ -55,9 +55,22 @@ const stmts = {
   listSessions: db.prepare('SELECT * FROM session_index ORDER BY started_at DESC, id DESC LIMIT ? OFFSET ?'),
 };
 
+// Reads a page of a log table, newest first, optionally filtered by a text that must appear in one of the given columns.
+const likeEscape = (text) => String(text).replace(/[\\%_]/g, (c) => `\\${c}`);
+function page(table, columns, { limit = 100, offset = 0, q = '' } = {}) {
+  const text = String(q || '').trim().slice(0, 100);
+  const where = text ? `WHERE ${columns.map((c) => `${c} LIKE @like ESCAPE '\\'`).join(' OR ')}` : '';
+  const params = text ? { like: `%${likeEscape(text)}%` } : {};
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(params).n;
+  const rows = db.prepare(`SELECT * FROM ${table} ${where} ORDER BY created_at DESC, id DESC LIMIT @limit OFFSET @offset`).all({ ...params, limit, offset });
+  return { rows, total };
+}
+
 module.exports = {
   db,
   DATA_DIR,
+  pageErrors: (opts) => page('error_log', ['message', 'details', 'stack', 'source'], opts),
+  pageFeedback: (opts) => page('feedback', ['player_name', 'session_name', 'message'], opts),
   addError({ message, details = null, stack = null, source = null }) {
     stmts.insertError.run(new Date().toISOString(), String(message), details, stack, source);
   },

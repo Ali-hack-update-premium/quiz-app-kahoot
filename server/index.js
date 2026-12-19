@@ -17,6 +17,7 @@ const { attachSockets } = require('./game/sockets');
 const { isAllowedOrigin } = require('./game/origin');
 const { createSessionsRouter } = require('./routes/sessions');
 const { createPlayRouter } = require('./routes/play');
+const { createLogsRouter } = require('./routes/logs');
 const { createReportRouter } = require('./routes/report');
 const { createFeedbackRouter } = require('./routes/feedback');
 const files = require('./storage/files');
@@ -83,6 +84,7 @@ app.use('/api/admin/sessions', adminGate, requireAdmin, createSessionsRouter({ m
 app.use('/api/session', createPlayRouter({ manager }));
 app.use('/api/feedback', createFeedbackRouter({ manager }));
 app.use('/api/report', createReportRouter({ branding, logError }));
+app.use('/api/admin/logs', adminGate, requireAdmin, createLogsRouter());
 app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet

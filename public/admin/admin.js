@@ -2,10 +2,11 @@
 (function () {
   'use strict';
 
-  // Later milestones add Error logs and Feedback here.
   const NAV = [
     { id: 'quizzes', label: 'Quizzes', href: '/admin/' },
     { id: 'sessions', label: 'Sessions', href: '/admin/sessions.html' },
+    { id: 'feedback', label: 'Feedback', href: '/admin/feedback.html' },
+    { id: 'errors', label: 'Error log', href: '/admin/errors.html' },
   ];
 
   const LANGUAGE_NAMES = { en: 'English', de: 'Deutsch', ar: 'العربية' };

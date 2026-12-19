@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Error log</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <div class="toolbar">
+      <div><h2>System errors</h2><div class="muted">Newest first. Click an entry to see the details and the stack trace. <span id="total"></span></div></div>
+      <div class="row-actions">
+        <input type="search" id="search" placeholder="Search…" aria-label="Search" maxlength="100">
+        <button class="btn secondary" id="refresh" type="button">Refresh</button>
+      </div>
+    </div>
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="card" id="card">
+      <ul class="log" id="list"></ul>
+      <p class="empty muted" id="empty" hidden></p>
+      <p class="empty muted" id="loading">Loading…</p>
+      <div style="text-align:center"><button class="btn secondary" id="more" type="button" hidden>Load more</button></div>
+    </div>
+  </main>
+  <script src="/shared/brand.js"></script>
+  <script src="/shared/datetime.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script src="/admin/logview.js"></script>
+  <script src="/admin/errors.js"></script>
+</body>
+</html>

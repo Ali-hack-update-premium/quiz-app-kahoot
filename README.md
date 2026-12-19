@@ -91,7 +91,7 @@ A Quiz Website, similar to Kahoot but more simple:
 - Build the lobby view with the QR code and live joined-players list, and enable Start once one player has joined.
 - Add the in-quiz controls: Next, Previous, answered-count, and the full leaderboard.
 - On finish, write <Title>_<date>.txt (questions, answers per user, scores, start/end times) and insert the index row.
-## Milestone 6: Logs and feedback
+## Milestone 6: Logs and feedback (done)
 - Build the error log view, sorted by date, with expandable details and stack trace.
 - Build the feedback view, sorted by date, showing name, session name and message.
 - Polish the UI and fix small issues.
@@ -177,6 +177,12 @@ After the quiz, every player can download a PDF with their own results. Requeste
 - *PDF (milestone 4).* The phone keeps the report and its signature, and sends them to `POST /api/report/pdf`; the **server** builds the PDF with PDFKit and sends it back as a download. This way it also works after the admin closed the session. The signature (an HMAC with a secret key in `data/report.key`, created on first start) means the server only makes PDFs from genuine results, so nobody can invent a result and get an official-looking PDF with your logo.
 - The PDF contains **real text** (selectable, searchable). Fonts (Inter, Noto Naskh Arabic) are embedded from the bundled font packages; Arabic letters are shaped and mixed right-to-left / left-to-right lines are ordered on the server. The check marks are drawn as shapes.
 - Known limits: characters that none of the bundled fonts have (emoji, Chinese, Cyrillic) print as `?`. Copying Arabic text out of a PDF works best in Adobe Reader and browsers that honor the stored reading-order text; some viewers (for example Poppler's `pdftotext`) return Arabic letters in visual order. What you see on the page is always correct.
+
+## Error log and feedback (admin)
+
+- **Error log** (`/admin/errors.html`): every error the server catches (web requests, socket events, saving results, crashes, errors reported by the player pages) is stored in the database. The list is sorted newest first; click an entry to see its details and stack trace. Search looks in the message, source, details and stack. Entries are shown as plain text, never as HTML.
+- **Feedback** (`/admin/feedback.html`): what players sent from the Feedback button, newest first, with the player's name, the session (quiz title and start time) and the message.
+- Both lists load 50 at a time (**Load more**), and the API is `GET /api/admin/logs/errors` and `/api/admin/logs/feedback` (`limit`, `offset`, `q`).
 
 ## Tests
 
