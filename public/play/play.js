@@ -427,25 +427,31 @@
     return root;
   }
 
+  // The screen is built first and put on the page right after (show() stops any running countdown),
+  // so the countdown starts one tick later; otherwise it would be stopped before it ever ran.
   function startTicker(state, root, ui) {
     stopTicker();
-    const timer = root.querySelector('.qv-timer');
-    const fill = root.querySelector('.qv-timebar-fill');
-    const total = state.question.timeLimitSec * 1000;
-    const endsAt = state.timing.endsAt;
-    const tick = () => {
-      const left = L.remainingMs(endsAt, app.offset, Date.now());
-      timer.textContent = t('seconds', { n: Math.ceil(left / 1000) });
-      fill.style.width = `${Math.min(100, (left / total) * 100)}%`;
-      if (left <= 0) {
-        stopTicker();
-        ui.buttons.forEach((b) => (b.disabled = true));
-        ui.submit.disabled = true;
-        ui.status.textContent = t('timeUp');
-      }
-    };
-    app.ticker = setInterval(tick, 100);
-    tick();
+    setTimeout(() => {
+      if (!root.isConnected) return; // another screen replaced this one in the meantime
+      stopTicker();
+      const timer = root.querySelector('.qv-timer');
+      const fill = root.querySelector('.qv-timebar-fill');
+      const total = state.question.timeLimitSec * 1000;
+      const endsAt = state.timing.endsAt;
+      const tick = () => {
+        const left = L.remainingMs(endsAt, app.offset, Date.now());
+        timer.textContent = t('seconds', { n: Math.ceil(left / 1000) });
+        fill.style.width = `${Math.min(100, (left / total) * 100)}%`;
+        if (left <= 0) {
+          stopTicker();
+          ui.buttons.forEach((b) => (b.disabled = true));
+          ui.submit.disabled = true;
+          ui.status.textContent = t('timeUp');
+        }
+      };
+      app.ticker = setInterval(tick, 100);
+      tick();
+    }, 0);
   }
 
   function sendAnswer(ids, onRefused) {

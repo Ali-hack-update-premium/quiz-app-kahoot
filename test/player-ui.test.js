@@ -141,9 +141,20 @@ test('three players play a whole quiz', { skip }, async () => {
   assert.equal(await anna.$$eval('.qv-answer', (a) => a.length), 3);
   assert.match(await text(anna, '.qv-timer'), /^(2\d|30)s$/);
 
+  // the countdown really counts down (number and bar), also before and after answering
+  const left1 = await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10));
+  const bar1 = await anna.$eval('.qv-timebar-fill', (n) => parseFloat(n.style.width));
+  await sleep(2200);
+  const left2 = await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10));
+  const bar2 = await anna.$eval('.qv-timebar-fill', (n) => parseFloat(n.style.width));
+  assert.ok(left2 <= left1 - 2, `timer ${left1} -> ${left2}`);
+  assert.ok(bar2 < bar1, `bar ${bar1} -> ${bar2}`);
   await answer(anna, 'a');
   await anna.waitForFunction(() => /Answer sent/.test(document.body.innerText));
   assert.equal(await anna.$$eval('.qv-answer:disabled', (a) => a.length), 3, 'cannot answer twice');
+  const sent1 = await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10));
+  await sleep(1300);
+  assert.ok((await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10))) < sent1, 'the countdown keeps running after answering');
   await answer(ben, 'b');
   await answer(clara, 'a');
 
@@ -230,6 +241,15 @@ test('three players play a whole quiz', { skip }, async () => {
   await anna.reload();
   await anna.waitForFunction(() => /host closed/i.test(document.body.innerText));
   assert.ok((await anna.$$('.final-actions .btn')).length >= 2, 'PDF and feedback buttons are still there');
+});
+
+test('the header on the player page lets the quiz background show through', { skip }, async () => {
+  const { code } = await newSession('Player Quiz');
+  const p = await phone(`${base}/play/?s=${code}`, 'header');
+  await joinAs(p, 'Hdr');
+  const bg = await p.$eval('#header', (n) => getComputedStyle(n).backgroundColor);
+  assert.match(bg, /rgba\(0, 0, 0, 0\)|transparent/);
+  await control(code, 'end');
 });
 
 test('a reloaded page resumes the same player; Exit removes the player', { skip }, async () => {

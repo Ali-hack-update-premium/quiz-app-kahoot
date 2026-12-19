@@ -11,9 +11,9 @@ body { -webkit-tap-highlight-color: transparent; }
   gap: 8px;
   padding: 10px 14px;
   padding-top: max(10px, env(safe-area-inset-top));
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: transparent; /* the quiz background shows through; the buttons keep their own background */
 }
+.play-header .btn.secondary { background: var(--card); }
 .play-header .spacer { flex: 1; }
 .btn.small { padding: 8px 14px; font-size: 0.9rem; }
 .btn.large { padding: 18px 28px; font-size: 1.2rem; border-radius: var(--radius); }
