@@ -70,6 +70,7 @@ class Session extends EventEmitter {
     this.introTimer = null;
     this.answerTimer = null;
     this.finishedAnnounced = false;
+    this.resultSaved = false; // set by the manager once the result file is on disk
   }
 
   get questions() {
@@ -412,6 +413,7 @@ class Session extends EventEmitter {
       canNext: ['intro', 'answering', 'reveal'].includes(this.phase),
       canPrevious: (this.phase === 'finished' && this.revealed.size > 0) || (['intro', 'answering', 'reveal'].includes(this.phase) && this.index > 0),
       isLast: this.index === this.questions.length - 1,
+      resultSaved: this.resultSaved,
     };
   }
 
