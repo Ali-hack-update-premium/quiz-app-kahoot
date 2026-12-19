@@ -95,3 +95,15 @@ A Quiz Website, similar to Kahoot but more simple:
 - Check on a real phone: the QR join, Arabic RTL, and all three languages.
 - Check error cases: disconnects, duplicate names, bad filenames, and Exit removing a player from the leaderboard.
 - Write a README covering the firewall, Wi-Fi and admin password setup.
+
+## Getting started
+
+1. Install Node.js 20 or newer.
+2. `npm install`
+3. `npm run setup` to choose the admin password (creates `config.json`, which is not committed).
+4. Put your logo at `public/assets/logo.png` and an optional default background at `public/assets/default-bg.jpg`.
+5. `npm start`, then open `http://localhost:3000/admin/`.
+
+Players join from phones on the same Wi-Fi, so the OS firewall must allow the chosen port. If the wrong network address is detected, set `publicHost` in `config.json`.
+
+Admin login is rate limited: 5 wrong passwords lock the client out for 15 minutes.
