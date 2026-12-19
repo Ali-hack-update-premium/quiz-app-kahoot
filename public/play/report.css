@@ -1,0 +1,37 @@
+/* The take-home report (becomes the PDF). Always dark text on white paper, whatever the player's theme is. */
+.report-host { position: fixed; left: 0; top: 0; width: 794px; z-index: -1; pointer-events: none; }
+.rp { width: 794px; padding: 0; background: white; color: black; font-family: var(--font); font-size: 15px; line-height: 1.45; }
+.rp[dir="rtl"] { font-family: var(--font-arabic), var(--font-latin); }
+.rp * { box-sizing: border-box; }
+.rp-head { padding-top: 40px; padding-bottom: 14px; border-bottom: 4px solid var(--accent); }
+.rp-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.rp-logo { height: 54px; width: auto; }
+.rp-app { font-size: 20px; font-weight: 700; }
+.rp-title { margin: 0 0 12px; text-align: start; font-size: 28px; line-height: 1.2; }
+.rp-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin: 0; }
+.rp-fact { display: grid; gap: 1px; }
+.rp-fact dt { margin: 0; color: dimgray; font-size: 12px; }
+.rp-fact dd { margin: 0; font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.rp-score { grid-column: 1 / -1; padding: 10px 14px; background: whitesmoke; border: 1px solid lightgray; border-radius: 8px; }
+.rp-score dd { font-size: 26px; }
+.rp-legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 10px 0 4px; color: dimgray; font-size: 13px; }
+.rp-q { padding: 14px 0; border-bottom: 1px solid lightgray; }
+.rp-qhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.rp-qtext { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; white-space: pre-line; }
+.rp-qpoints { flex: none; padding: 2px 10px; border: 1px solid lightgray; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.rp-qpoints.full { color: green; border-color: green; }
+.rp-qpoints.part { color: darkorange; border-color: darkorange; }
+.rp-qpoints.none { color: crimson; border-color: crimson; }
+.rp-note { margin: 0 0 8px; color: dimgray; font-style: italic; }
+.rp-answers { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.rp-a { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; border: 1px solid lightgray; border-radius: 6px; overflow-wrap: anywhere; white-space: pre-line; }
+.rp-mark { flex: none; width: 1.2em; text-align: center; font-weight: 700; }
+.rp-a.right { border-color: green; background: honeydew; }
+.rp-a.right .rp-mark { color: green; }
+.rp-a.wrongpick { border-color: crimson; background: mistyrose; }
+.rp-a.wrongpick .rp-mark { color: crimson; }
+.rp-text { flex: 1; min-width: 0; }
+.rp-tags { flex: none; display: flex; gap: 6px; }
+.rp-tag { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 999px; border: 1px solid dimgray; color: dimgray; white-space: nowrap; }
+.rp-tag.pick { color: black; border-color: black; }
+.rp-tag.ok { color: green; border-color: green; }
