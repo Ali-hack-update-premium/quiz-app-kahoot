@@ -156,6 +156,17 @@ class SessionManager extends EventEmitter {
     this.sweeper = null;
   }
 
+  // True for a session that is open now or was saved earlier (used to accept feedback only for real sessions).
+  knowsSession(sessionName) {
+    if (typeof sessionName !== 'string' || !sessionName) return false;
+    if ([...this.sessions.values()].some((s) => s.sessionName === sessionName)) return true;
+    try {
+      return files.exists('sessions', `${sessionName}.txt`);
+    } catch {
+      return false;
+    }
+  }
+
   // ---------- history (saved sessions)
 
   history(limit = 100, offset = 0) {

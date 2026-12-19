@@ -4,6 +4,7 @@
 //   join   { code, name, avatar }   -> { ok, token, state } | { ok:false, error, message }
 //   resume { code, token }          -> same; used after a dropped connection or page reload
 //   answer { answerIds: [..] }      -> { ok, state } | { ok:false, error }
+//   avatar { avatar }               -> { ok, state }  (lobby only)
 //   report {}                       -> { ok, report } | { ok:false, error:'not_finished' }   (own questions, answers, right answers, score; for the PDF)
 //   leave  {}                       -> { ok }          (the Exit button: removes the player from the leaderboard)
 // Server -> player: 'state' (the whole player view whenever something changed for them), 'closed' (admin closed the session).
@@ -16,10 +17,10 @@ const { logError } = require('../logger');
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : '');
 
-function attachSockets({ io, manager, adminAuth, throttleMs = 150 }) {
+function attachSockets({ io, manager, throttleMs = 150, joinLimit = 150 }) {
   const play = io.of('/play');
   const admin = io.of('/admin');
-  const joinLimiter = createLimiter({ max: 150, windowMs: 60_000 }); // join/resume attempts per address; phones may share one
+  const joinLimiter = createLimiter({ max: joinLimit, windowMs: 60_000 }); // join/resume attempts per address; phones may share one
   const sockets = new Map(); // `${code}:${playerId}` -> socket
   const pending = new Map(); // throttled broadcasts
 
@@ -165,6 +166,18 @@ function attachSockets({ io, manager, adminAuth, throttleMs = 150 }) {
         if (++b.n > 10) throw new SessionError('rate_limited', 'Slow down.');
         const ids = isPlainObject(payload) && Array.isArray(payload.answerIds) ? payload.answerIds.slice(0, 10) : [];
         session.answer(playerId, ids);
+        if (typeof ack === 'function') ack({ ok: true, state: session.playerState(playerId) });
+      } catch (err) {
+        fail(ack, err);
+      }
+    });
+
+    // Hat changes in the lobby.
+    socket.on('avatar', (payload, ack) => {
+      try {
+        const { session, playerId } = socket.data;
+        if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
+        session.setAvatar(playerId, isPlainObject(payload) ? payload.avatar : null);
         if (typeof ack === 'function') ack({ ok: true, state: session.playerState(playerId) });
       } catch (err) {
         fail(ack, err);

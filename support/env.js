@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-test-'));
 const TEST_PASSWORD = 'correct-horse-battery';
 
+process.env.QUIZ_JOIN_LIMIT ??= '100000'; // most tests join many players quickly; the rate limit has its own test file
 process.env.QUIZ_DATA_DIR = path.join(root, 'data');
 process.env.QUIZ_CONFIG_PATH = path.join(root, 'config.json');
 process.env.QUIZ_BRANDING_PATH = path.join(root, 'branding.json'); // does not exist until a test writes it, so defaults apply

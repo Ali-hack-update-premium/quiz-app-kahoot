@@ -17,6 +17,7 @@ const { attachSockets } = require('./game/sockets');
 const { isAllowedOrigin } = require('./game/origin');
 const { createSessionsRouter } = require('./routes/sessions');
 const { createPlayRouter } = require('./routes/play');
+const { createFeedbackRouter } = require('./routes/feedback');
 const files = require('./storage/files');
 
 installProcessHandlers();
@@ -82,6 +83,7 @@ app.use('/api/admin', adminGate, authRouter);
 app.use('/api/admin/templates', adminGate, requireAdmin, templatesRouter);
 app.use('/api/admin/sessions', adminGate, requireAdmin, createSessionsRouter({ manager, getPublicBaseUrl: publicBaseUrl }));
 app.use('/api/session', createPlayRouter({ manager }));
+app.use('/api/feedback', createFeedbackRouter({ manager }));
 app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet
@@ -116,7 +118,7 @@ io.of('/admin').use((socket, next) => {
   return next(new Error('Not authorized'));
 });
 
-attachSockets({ io, manager });
+attachSockets({ io, manager, joinLimit: Number(process.env.QUIZ_JOIN_LIMIT) || 150 });
 
 if (require.main === module) {
   manager.startSweeper();

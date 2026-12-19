@@ -124,6 +124,15 @@ class Session extends EventEmitter {
     if (!connected) this.#closeEarlyIfEveryoneAnswered();
   }
 
+  // Players may change their hat while waiting in the lobby.
+  setAvatar(playerId, avatar) {
+    const p = this.players.get(playerId);
+    if (!p) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+    if (this.phase !== 'lobby') throw new SessionError('not_accepting', 'The hat can only be changed before the quiz starts.');
+    p.avatar = cleanAvatar(avatar);
+    this.emit('change', 'players');
+  }
+
   // Exit button: the player disappears from the leaderboard.
   leave(playerId) {
     const p = this.players.get(playerId);

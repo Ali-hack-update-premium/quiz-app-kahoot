@@ -178,6 +178,19 @@ test('a second connection with the same token replaces the first without marking
   assert.equal([...client.manager.get(code).players.values()][0].connected, true);
 });
 
+test('a player can change their hat in the lobby but not after the start', async () => {
+  const { code } = await newSession();
+  const a = await player();
+  await call(a, 'join', { code, name: 'Anna', avatar: { hat: 'cap' } });
+  const res = await call(a, 'avatar', { avatar: { hat: 'crown', pattern: 'dots', hatColor: '#112233', evil: '<x>' } });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.state.me.avatar, { hat: 'crown', pattern: 'dots', hatColor: '#112233', hatColor2: null });
+  await control(code, 'start');
+  assert.equal((await call(a, 'avatar', { avatar: { hat: 'cap' } })).error, 'not_accepting');
+  const stranger = await player();
+  assert.equal((await call(stranger, 'avatar', { avatar: {} })).error, 'not_joined');
+});
+
 test('the exit button removes the player from the leaderboard', async () => {
   const { code } = await newSession();
   const a = await player();
@@ -244,14 +257,3 @@ test('too many answer messages per second are refused', async () => {
   assert.ok(limited >= 4);
 });
 
-test('joining is rate limited per address (kept last: it uses up the allowance)', async () => {
-  const { code } = await newSession();
-  const a = await player();
-  let limited = null;
-  for (let i = 0; i < 200 && !limited; i++) {
-    const r = await call(a, 'join', { code: 'ZZZZZZ', name: 'x' });
-    if (r.error === 'rate_limited') limited = r;
-  }
-  assert.ok(limited, 'the limit kicks in');
-  assert.ok(limited.retryAfterMs > 0);
-});
