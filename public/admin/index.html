@@ -3,33 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin</title>
+  <title>Quizzes</title>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
-  <style>
-    header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); }
-    header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
-    main { max-width: 900px; margin: 32px auto; padding: 0 24px; }
-  </style>
+  <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-  <header>
-    <img class="brand-logo small" data-brand-logo alt="" hidden>
-    <h1><span data-brand-name>Quiz</span> Admin</h1>
-    <button class="btn secondary" id="logout">Log out</button>
-  </header>
-  <main>
+  <header id="app-header"></header>
+  <main class="page">
+    <div class="toolbar">
+      <h2>Quizzes</h2>
+      <a class="btn" id="new-quiz" href="/admin/designer.html">New quiz</a>
+    </div>
+    <p class="banner" id="message" role="alert" hidden></p>
     <div class="card">
-      <h2>You are logged in</h2>
-      <p class="muted">The Quiz Designer, Session Management, Error Logs and Feedback sections will appear here as the milestones are completed.</p>
+      <table class="list" id="list" hidden>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Language</th>
+            <th>Questions</th>
+            <th class="hide-narrow">Last changed</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty muted" id="empty" hidden>No quizzes yet. Click “New quiz” to create your first one.</p>
+      <p class="empty muted" id="loading">Loading…</p>
     </div>
   </main>
   <script src="/shared/brand.js"></script>
-  <script>
-    document.getElementById('logout').addEventListener('click', async () => {
-      await fetch('/api/admin/logout', { method: 'POST' });
-      location.href = '/admin/login.html';
-    });
-  </script>
+  <script src="/admin/admin.js"></script>
+  <script src="/admin/quizzes.js"></script>
 </body>
 </html>
