@@ -131,8 +131,8 @@
 [dir="rtl"] .qv-match-arrow { display: inline-block; transform: scaleX(-1); }
 .qv-match .qv-select { font-size: 1.05rem; padding: 0.5rem 0.7rem; }
 
-.qv-fill { line-height: 2.6; text-align: start; white-space: normal; }
-.qv-fill .qv-blank { display: inline-block; width: 9em; max-width: 100%; margin: 0 0.25em; padding: 0.2rem 0.6rem; font-size: 0.85em; vertical-align: middle; }
+.qv-fill { line-height: 2.3; text-align: start; white-space: normal; }
+.qv-fill .qv-blank { display: inline-block; width: 7em; max-width: 100%; margin: 0 0.25em; padding: 0.15rem 0.5rem; font-size: 0.85em; vertical-align: middle; }
 .qv-fill select.qv-blank { width: auto; min-width: 7em; }
 
 .qv-solution { display: grid; gap: 0.6rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -160,7 +160,7 @@
 
 @media (max-width: 640px) {
   .qv-match-row { grid-template-columns: minmax(0, 1fr); }
-  .qv-match-arrow { display: none; }
+  .qv-match-row .qv-match-arrow { display: none; }
 }
 
 .qv-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }

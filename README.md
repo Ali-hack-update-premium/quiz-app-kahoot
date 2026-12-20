@@ -102,6 +102,9 @@ A Quiz Website, similar to Kahoot but more simple:
 - Check error cases: disconnects, duplicate names, bad filenames, and Exit removing a player from the leaderboard.
 - Write a README covering the firewall, Wi-Fi and admin password setup.
 
+## Milestone 8: More kinds of questions (done)
+- Multiple select, typed answers, number slider, poll, pictures, put in order, match pairs, fill in the blanks, information slides: designer, preview, live screens, player phones, result files and the PDF report. See "Kinds of questions" below.
+
 ## Getting started
 
 1. Install Node.js 20 or newer (https://nodejs.org).

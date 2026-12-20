@@ -118,7 +118,7 @@
     const img = QK.imageNode(q, t);
     if (img) root.append(img);
     const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
-    if (hintKey && !info) root.append(el('p', { class: 'qv-hint' }, t(hintKey)));
+    if (hintKey && !info && state.phase !== 'reveal') root.append(el('p', { class: 'qv-hint' }, t(hintKey)));
     if (info || state.phase === 'intro') return root;
 
     const reveal = state.phase === 'reveal' ? state.reveal : null;
