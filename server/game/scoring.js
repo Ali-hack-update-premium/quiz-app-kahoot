@@ -1,8 +1,12 @@
 // Scoring rules (see README):
-//   fraction of a question = max(0, (correct answers picked - wrong answers picked) / number of correct answers)
+//   fraction of a question: see fractionCorrect below (for multiple choice: max(0, (correct answers picked - wrong answers picked) / number of correct answers))
 //   points of a question   = fraction * weight
 //   final score            = sum of points / sum of ALL weights   (so skipped or unanswered questions count as 0)
 // There is no speed bonus.
+
+const CHOICE = ['mcq', 'tf', 'poll'];
+const isChoice = (q) => CHOICE.includes(q.type);
+const takesAnswer = (q) => q.type !== 'info';
 
 // Keeps only answer ids that exist in the question, each once.
 function cleanSelection(question, selectedIds) {
@@ -14,20 +18,125 @@ function cleanSelection(question, selectedIds) {
   return out;
 }
 
-function fractionCorrect(question, selectedIds) {
-  const correct = new Set(question.answers.filter((a) => a.correct).map((a) => a.id));
-  if (correct.size === 0) return 0;
-  let right = 0;
-  let wrong = 0;
-  for (const id of cleanSelection(question, selectedIds)) {
-    if (correct.has(id)) right += 1;
-    else wrong += 1;
+// Typed answers are compared without capital letters, accents on Arabic letters, extra spaces or punctuation at the ends.
+// Arabic-Indic digits count as ordinary digits.
+function normText(value) {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, '') // Arabic marks and the stretching line
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // alef forms
+    .replace(/\u0649/g, '\u064a') // alef maqsura -> yeh
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.,;:!?"'«»„“”‘’()\[\]-]+|[\s.,;:!?"'«»„“”‘’()\[\]-]+$/g, '')
+    .trim();
+}
+const matchesAny = (typed, accepted) => {
+  const t = normText(typed);
+  return t !== '' && accepted.some((x) => normText(x) === t);
+};
+
+const MAX_TYPED = 200;
+const bad = (error, message) => ({ error, message });
+
+// Checks what a player sent and turns it into the value that is stored. Returns { value } or { error, message }.
+// Choice questions: an array of answer ids. Text: a string. Number: a number. Order: all item ids in the player's order.
+// Match: an object { leftId: rightId }. Fill in the blanks: an array of strings, one per blank.
+function normalizeAnswer(q, raw) {
+  if (!takesAnswer(q)) return bad('not_accepting', 'Answers are not open right now.');
+  if (isChoice(q)) {
+    const selected = cleanSelection(q, raw);
+    if (selected.length === 0) return bad('empty_selection', 'Choose an answer.');
+    if (!q.multiple && selected.length > 1) return bad('too_many', 'Choose only one answer.');
+    return { value: selected };
   }
-  return Math.max(0, (right - wrong) / correct.size);
+  if (q.type === 'text') {
+    if (typeof raw !== 'string') return bad('invalid_answer', 'Type an answer.');
+    const value = raw.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (value === '') return bad('empty_selection', 'Type an answer.');
+    return { value: Array.from(value).slice(0, MAX_TYPED).join('') };
+  }
+  if (q.type === 'number') {
+    const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(',', '.')) : NaN;
+    const { min, max } = q.number;
+    if (!Number.isFinite(n)) return bad('invalid_answer', 'Enter a number.');
+    if (n < min || n > max) return bad('invalid_answer', `Enter a number from ${min} to ${max}.`);
+    return { value: n };
+  }
+  if (q.type === 'order') {
+    const ids = Array.isArray(raw) ? raw : null;
+    const valid = new Set(q.items.map((i) => i.id));
+    if (!ids || ids.length !== valid.size || new Set(ids).size !== ids.length || !ids.every((id) => valid.has(id))) return bad('invalid_answer', 'Put every item in an order.');
+    return { value: ids };
+  }
+  if (q.type === 'match') {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad('invalid_answer', 'Match the items.');
+    const valid = new Set(q.left.map((i) => i.id));
+    const value = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (valid.has(k) && typeof v === 'string' && valid.has(v)) value[k] = v;
+    }
+    if (Object.keys(value).length === 0) return bad('empty_selection', 'Match at least one pair.');
+    return { value };
+  }
+  if (q.type === 'fill') {
+    if (!Array.isArray(raw) || raw.length !== q.blanks.length) return bad('invalid_answer', 'Fill in the blanks.');
+    const value = raw.map((x) => (typeof x === 'string' ? Array.from(x.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, MAX_TYPED).join('') : ''));
+    if (value.every((x) => x === '')) return bad('empty_selection', 'Fill in at least one blank.');
+    return { value };
+  }
+  return bad('invalid_answer', 'This answer is not valid.');
 }
 
-function questionPoints(question, selectedIds) {
-  return fractionCorrect(question, selectedIds) * question.weight;
+// How right an answer is, from 0 to 1. Polls and information slides have no right answer (always 0).
+//   choice:  max(0, (right picks - wrong picks) / number of right answers)
+//   text:    1 if it matches an accepted answer, else 0
+//   number:  1 within the tolerance, then falling in a straight line to 0 at three times the tolerance (exact numbers only when tolerance is 0)
+//   order:   share of items at the right place
+//   match:   share of pairs that are right
+//   fill:    share of blanks that are right
+function fractionCorrect(q, value) {
+  if (q.type === 'poll' || q.type === 'info') return 0;
+  if (isChoice(q)) {
+    const correct = new Set(q.answers.filter((a) => a.correct).map((a) => a.id));
+    if (correct.size === 0) return 0;
+    let right = 0;
+    let wrong = 0;
+    for (const id of cleanSelection(q, value)) {
+      if (correct.has(id)) right += 1;
+      else wrong += 1;
+    }
+    return Math.max(0, (right - wrong) / correct.size);
+  }
+  if (q.type === 'text') return typeof value === 'string' && matchesAny(value, q.accepted) ? 1 : 0;
+  if (q.type === 'number') {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+    const { correct, tolerance } = q.number;
+    const d = Math.abs(value - correct);
+    const eps = 1e-9 * Math.max(1, Math.abs(correct));
+    if (d <= tolerance + eps) return 1;
+    if (tolerance <= 0) return 0;
+    return Math.max(0, 1 - (d - tolerance) / (2 * tolerance));
+  }
+  if (q.type === 'order') {
+    if (!Array.isArray(value)) return 0;
+    return q.items.filter((item, k) => value[k] === item.id).length / q.items.length;
+  }
+  if (q.type === 'match') {
+    if (!value || typeof value !== 'object') return 0;
+    return q.left.filter((l) => value[l.id] === l.id).length / q.left.length;
+  }
+  if (q.type === 'fill') {
+    if (!Array.isArray(value)) return 0;
+    return q.blanks.filter((b, k) => matchesAny(value[k], b.accepted)).length / q.blanks.length;
+  }
+  return 0;
+}
+
+function questionPoints(question, value) {
+  return fractionCorrect(question, value) * question.weight;
 }
 
 function totalWeight(questions) {
@@ -56,4 +165,4 @@ function rankPlayers(entries) {
   return ranks;
 }
 
-module.exports = { cleanSelection, fractionCorrect, questionPoints, totalWeight, summarize, rankPlayers };
+module.exports = { cleanSelection, normText, matchesAny, normalizeAnswer, isChoice, takesAnswer, fractionCorrect, questionPoints, totalWeight, summarize, rankPlayers };

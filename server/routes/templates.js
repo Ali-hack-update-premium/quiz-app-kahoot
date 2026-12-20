@@ -9,12 +9,24 @@ router.use(express.json({ limit: '2mb' }));
 
 const validate = (body) => assertValidTemplate(body, { backgroundExists: backgrounds.exists });
 
-// A damaged file has no readable background to clean up.
-function backgroundOf(name) {
+// All picture files a quiz uses: background, question pictures, answer pictures.
+function picturesOf(template) {
+  const out = new Set();
+  if (!template) return out;
+  if (template.background) out.add(template.background);
+  for (const q of Array.isArray(template.questions) ? template.questions : []) {
+    if (q && q.image) out.add(q.image);
+    for (const a of Array.isArray(q && q.answers) ? q.answers : []) if (a && a.image) out.add(a.image);
+  }
+  return out;
+}
+
+// A damaged file has no readable pictures to clean up.
+function picturesOfSaved(name) {
   try {
-    return store.get(name).background || null;
+    return picturesOf(store.get(name));
   } catch {
-    return null;
+    return new Set();
   }
 }
 
@@ -33,15 +45,16 @@ router.get('/:name', (req, res) => {
 
 // Saves over an existing quiz; a different title renames it.
 router.put('/:name', (req, res) => {
-  const before = backgroundOf(req.params.name);
+  const before = picturesOfSaved(req.params.name);
   const saved = store.save(req.params.name, validate(req.body));
-  if (before && before !== saved.background) backgrounds.removeIfUnused(before);
+  const after = picturesOf(saved);
+  for (const file of before) if (!after.has(file)) backgrounds.removeIfUnused(file);
   res.json(saved);
 });
 
 router.delete('/:name', (req, res) => {
   const removed = store.remove(req.params.name);
-  if (removed && removed.background) backgrounds.removeIfUnused(removed.background);
+  for (const file of picturesOf(removed)) backgrounds.removeIfUnused(file);
   res.json({ ok: true });
 });
 

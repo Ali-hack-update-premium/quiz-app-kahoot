@@ -92,8 +92,8 @@ test('question text is required and is cleaned of scripts', () => {
   assert.equal(t.questions[0].text, '<p>Safe</p>');
 });
 
-test('question type must be mcq or tf', () => {
-  assert.match(messages(quiz({ questions: [mcq({ type: 'essay' })] }))[0], /Multiple Choice or True\/False/);
+test('question type must be one of the known types', () => {
+  assert.match(messages(quiz({ questions: [mcq({ type: 'essay' })] }))[0], /choose a question type/);
 });
 
 test('multiple choice: 2 to 6 answers, each with text', () => {

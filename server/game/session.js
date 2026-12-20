@@ -4,6 +4,7 @@
 //   'finished'       once, when the quiz ends (the manager saves the result file then)
 //
 // Flow:   lobby -> start -> [ intro (3 s, question only) -> answering (time limit) -> reveal (correct answers + leaderboard) ] per question -> finished
+//         An information slide has no answers: it is just shown ('info') until the admin moves on.
 // The admin moves on with next(), goes back with previous(). Server timers are the only authority on time.
 const EventEmitter = require('events');
 const crypto = require('crypto');
@@ -52,6 +53,7 @@ class Session extends EventEmitter {
     this.sessionName = sessionName;
     this.template = JSON.parse(JSON.stringify(template)); // snapshot: later edits of the quiz do not change a running session
     this.quiz = toPlayerQuiz(this.template, { includeCorrect: true });
+    this.playerQuiz = toPlayerQuiz(this.template, { seed: crypto.randomBytes(6).toString('hex') }); // what players get: no solutions, items shuffled (the same for the whole session)
     this.clock = clock || { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) };
     this.introMs = introMs;
     this.maxPlayers = maxPlayers;
@@ -165,6 +167,7 @@ class Session extends EventEmitter {
         this.#closeAnswering();
         break;
       case 'reveal':
+      case 'info':
         if (this.index + 1 < this.questions.length) this.#goTo(this.index + 1);
         else this.#finish();
         break;
@@ -202,7 +205,7 @@ class Session extends EventEmitter {
 
   // ---------- player actions
 
-  answer(playerId, answerIds) {
+  answer(playerId, answerInput) {
     const p = this.players.get(playerId);
     if (!p) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
     if (this.phase !== 'answering') throw new SessionError('not_accepting', 'Answers are not open right now.');
@@ -210,10 +213,9 @@ class Session extends EventEmitter {
     if (now >= this.endsAt) throw new SessionError('too_late', 'Time is up.');
     if (p.answers.has(this.index)) throw new SessionError('already_answered', 'You already answered.');
     const q = this.currentQuestion;
-    const selected = scoring.cleanSelection(q, answerIds);
-    if (selected.length === 0) throw new SessionError('empty_selection', 'Choose an answer.');
-    if (!q.multiple && selected.length > 1) throw new SessionError('too_many', 'Choose only one answer.');
-    p.answers.set(this.index, { selected, at: now, ms: now - this.answerStartedAt });
+    const checked = scoring.normalizeAnswer(q, answerInput);
+    if (checked.error) throw new SessionError(checked.error, checked.message);
+    p.answers.set(this.index, { selected: checked.value, at: now, ms: now - this.answerStartedAt }); // "selected" holds the value of any kind of answer (see scoring.js)
     this.emit('change', 'answers');
     this.#closeEarlyIfEveryoneAnswered();
   }
@@ -231,7 +233,10 @@ class Session extends EventEmitter {
     this.#clearTimers();
     this.index = i;
     this.endsAt = null;
-    if (this.revealed.has(i)) {
+    if (this.questions[i].type === 'info') {
+      this.phase = 'info'; // nothing to answer: shown until the admin moves on
+      this.revealed.add(i);
+    } else if (this.revealed.has(i)) {
       this.phase = 'reveal';
     } else {
       for (const p of this.players.values()) p.answers.delete(i); // starting (again) from scratch
@@ -297,7 +302,7 @@ class Session extends EventEmitter {
 
   #standingIndex() {
     if (this.phase === 'finished') return Infinity;
-    if (this.phase === 'reveal') return this.index;
+    if (this.phase === 'reveal' || this.phase === 'info') return this.index;
     if (this.phase === 'intro' || this.phase === 'answering') return this.index - 1;
     return -1;
   }
@@ -354,34 +359,80 @@ class Session extends EventEmitter {
   #questionView(forAdmin) {
     const q = this.currentQuestion;
     if (!q || this.phase === 'lobby' || this.phase === 'finished') return null;
-    const showAnswers = this.phase !== 'intro' || forAdmin;
+    const src = forAdmin ? q : this.playerQuiz.questions[this.index]; // players get the version without solutions
+    const showContent = this.phase !== 'intro' || forAdmin;
+    const data = {};
+    for (const key of ['accepted', 'number', 'items', 'left', 'right', 'parts', 'blankCount', 'bank', 'blanks']) if (src[key] !== undefined) data[key] = src[key];
     return {
       index: this.index,
       id: q.id,
       type: q.type,
       text: q.text,
+      image: q.image,
       multiple: q.multiple,
       timeLimitSec: q.timeLimitSec,
       weight: q.weight,
-      answers: showAnswers ? q.answers.map((a) => ({ id: a.id, text: a.text, ...(forAdmin ? { correct: a.correct } : {}) })) : null,
+      answers: showContent ? src.answers.map((a) => ({ id: a.id, text: a.text, ...(a.image ? { image: a.image } : {}), ...(forAdmin ? { correct: a.correct } : {}) })) : null,
+      data: showContent ? data : null,
     };
   }
 
-  #revealView(player) {
+  // The right answer of a question that is not a choice question, in a form the screens can draw.
+  #solution(q) {
+    if (q.type === 'text') return { accepted: q.accepted };
+    if (q.type === 'number') return { correct: q.number.correct, tolerance: q.number.tolerance };
+    if (q.type === 'order') return { order: q.items.map((i) => i.text) };
+    if (q.type === 'match') return { pairs: q.left.map((l, k) => ({ left: l.text, right: q.right[k].text })) };
+    if (q.type === 'fill') return { blanks: q.blanks.map((b) => b.accepted) };
+    return null;
+  }
+
+  // Numbers about how everybody answered (the admin also sees the most common typed answers).
+  #stats(q, forAdmin) {
+    const all = [...this.players.values()].map((p) => p.answers.get(this.index)).filter(Boolean);
+    const fractions = all.map((a) => scoring.fractionCorrect(q, a.selected));
+    const perfect = fractions.filter((f) => f >= 1).length;
+    if (q.type === 'text') {
+      const stats = { correct: perfect, wrong: all.length - perfect };
+      if (forAdmin) {
+        const seen = new Map();
+        for (const a of all) {
+          const k = scoring.normText(a.selected);
+          const e = seen.get(k) || { text: a.selected, count: 0 };
+          e.count += 1;
+          seen.set(k, e);
+        }
+        stats.top = [...seen.values()].sort((x, y) => y.count - x.count).slice(0, 5);
+      }
+      return stats;
+    }
+    if (q.type === 'number') {
+      const values = all.map((a) => a.selected);
+      return { correct: perfect, wrong: all.length - perfect, average: values.length ? Math.round((values.reduce((x, y) => x + y, 0) / values.length) * 100) / 100 : null };
+    }
+    if (q.type === 'order' || q.type === 'match' || q.type === 'fill') {
+      return { perfect, answered: all.length, averagePercent: all.length ? Math.round((fractions.reduce((x, y) => x + y, 0) / all.length) * 100) : null };
+    }
+    return null;
+  }
+
+  #revealView(player, forAdmin = !player) {
     if (this.phase !== 'reveal') return null;
     const q = this.currentQuestion;
+    const choice = scoring.isChoice(q);
     const counts = Object.fromEntries(q.answers.map((a) => [a.id, 0]));
     let answered = 0;
     for (const p of this.players.values()) {
       const a = p.answers.get(this.index);
       if (!a) continue;
       answered += 1;
-      a.selected.forEach((id) => (counts[id] += 1));
+      if (choice) a.selected.forEach((id) => (counts[id] += 1));
     }
-    const view = { correctIds: q.answers.filter((a) => a.correct).map((a) => a.id), counts, answered };
+    const view = { correctIds: q.answers.filter((a) => a.correct).map((a) => a.id), counts, answered, solution: this.#solution(q), stats: this.#stats(q, forAdmin) };
     if (player) {
       const mine = player.answers.get(this.index);
-      view.mySelected = mine ? mine.selected : [];
+      view.myAnswered = Boolean(mine);
+      view.mySelected = mine ? mine.selected : choice ? [] : null; // for choice questions: answer ids; otherwise what the player typed, picked or arranged
       view.myFraction = mine ? scoring.fractionCorrect(q, mine.selected) : 0;
       view.myPoints = mine ? Math.round(scoring.questionPoints(q, mine.selected) * 100) / 100 : 0;
     }
@@ -424,7 +475,8 @@ class Session extends EventEmitter {
       questions: this.questions.map((q, k) => {
         const a = player.answers.get(k);
         const played = this.revealed.has(k);
-        const selected = a ? a.selected : [];
+        const value = a ? a.selected : null;
+        const selected = a && scoring.isChoice(q) ? a.selected : [];
         return {
           number: k + 1,
           type: q.type,
@@ -433,12 +485,37 @@ class Session extends EventEmitter {
           weight: q.weight,
           played,
           answered: Boolean(a),
-          fraction: a && played ? scoring.fractionCorrect(q, selected) : 0,
-          points: a && played ? Math.round(scoring.questionPoints(q, selected) * 100) / 100 : 0,
+          fraction: a && played ? scoring.fractionCorrect(q, value) : 0,
+          points: a && played ? Math.round(scoring.questionPoints(q, value) * 100) / 100 : 0,
+          detail: this.#reportDetail(q, value),
           answers: q.answers.map((x) => ({ id: x.id, text: x.text, correct: x.correct, selected: selected.includes(x.id) })),
         };
       }),
     };
+  }
+
+  // What a report shows for the kinds of questions that have no list of answers.
+  #reportDetail(q, value) {
+    const given = value !== null && value !== undefined;
+    if (q.type === 'text') return { yours: given ? value : null, accepted: q.accepted };
+    if (q.type === 'number') return { yours: given ? value : null, correct: q.number.correct, tolerance: q.number.tolerance };
+    if (q.type === 'order') {
+      const text = (id) => (q.items.find((i) => i.id === id) || {}).text || '';
+      return { yours: given ? value.map(text) : null, correct: q.items.map((i) => i.text) };
+    }
+    if (q.type === 'match') {
+      return {
+        rows: q.left.map((l, k) => {
+          const picked = given ? value[l.id] : null;
+          const pickedItem = picked ? q.right.find((r) => r.id === picked) : null;
+          return { left: l.text, yours: pickedItem ? pickedItem.text : null, correct: q.right[k].text, ok: picked === l.id };
+        }),
+      };
+    }
+    if (q.type === 'fill') {
+      return { blanks: q.blanks.map((b, k) => ({ yours: given && value[k] ? value[k] : null, accepted: b.accepted, ok: given ? scoring.matchesAny(value[k], b.accepted) : false })) };
+    }
+    return null;
   }
 
   adminState() {
@@ -454,8 +531,8 @@ class Session extends EventEmitter {
       startedAt: this.startedAt,
       endedAt: this.endedAt,
       canStart: this.phase === 'lobby' && this.players.size >= 1,
-      canNext: ['intro', 'answering', 'reveal'].includes(this.phase),
-      canPrevious: (this.phase === 'finished' && this.revealed.size > 0) || (['intro', 'answering', 'reveal'].includes(this.phase) && this.index > 0),
+      canNext: ['intro', 'answering', 'reveal', 'info'].includes(this.phase),
+      canPrevious: (this.phase === 'finished' && this.revealed.size > 0) || (['intro', 'answering', 'reveal', 'info'].includes(this.phase) && this.index > 0),
       isLast: this.index === this.questions.length - 1,
       resultSaved: this.resultSaved,
     };

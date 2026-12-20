@@ -113,10 +113,22 @@ function duplicate(name) {
   return create({ ...source, title, createdAt: undefined, updatedAt: undefined });
 }
 
-// Background files that at least one quiz still uses.
+// Picture files (backgrounds, question pictures, answer pictures) that at least one quiz still uses.
 function backgroundsInUse() {
   const used = new Set();
-  for (const item of list()) if (item.background) used.add(item.background);
+  for (const f of files.list(DIR)) {
+    let t;
+    try {
+      t = readFile(f.fileName);
+    } catch {
+      continue; // a damaged file cannot say what it uses
+    }
+    if (t.background) used.add(t.background);
+    for (const q of Array.isArray(t.questions) ? t.questions : []) {
+      if (q && q.image) used.add(q.image);
+      for (const a of Array.isArray(q && q.answers) ? q.answers : []) if (a && a.image) used.add(a.image);
+    }
+  }
   return used;
 }
 

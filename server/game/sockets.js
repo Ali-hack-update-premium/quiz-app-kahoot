@@ -3,7 +3,8 @@
 // Player events (client -> server), each answered through the acknowledgement callback:
 //   join   { code, name, avatar }   -> { ok, token, state } | { ok:false, error, message }
 //   resume { code, token }          -> same; used after a dropped connection or page reload
-//   answer { answerIds: [..] }      -> { ok, state } | { ok:false, error }
+//   answer { answerIds: [..] }      -> { ok, state } | { ok:false, error }   (choice questions)
+//   answer { answer: <value> }      -> same, for typed text, a number, an order (list of ids), matches (object) or blanks (list of texts)
 //   avatar { avatar }               -> { ok, state }  (lobby only)
 //   report {}                       -> { ok, report, sig } | { ok:false, error:'not_finished' }   (own questions, answers, right answers, score; for the PDF)
 //   leave  {}                       -> { ok }          (the Exit button: removes the player from the leaderboard)
@@ -16,6 +17,13 @@ const { logError } = require('../logger');
 const { sign } = require('../report/sign');
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// Whatever arrives is cut down to a sane size before the session looks at it (the session checks the content).
+function limitAnswer(answer) {
+  if (typeof answer === 'string') return answer.slice(0, 1000);
+  if (Array.isArray(answer)) return answer.slice(0, 20).map((x) => (typeof x === 'string' ? x.slice(0, 1000) : x));
+  if (isPlainObject(answer)) return Object.fromEntries(Object.entries(answer).slice(0, 20).map(([k, v]) => [k.slice(0, 60), typeof v === 'string' ? v.slice(0, 60) : v]));
+  return answer;
+}
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : '');
 
 function attachSockets({ io, manager, throttleMs = 150, joinLimit = 150 }) {
@@ -165,8 +173,10 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 150 }) {
           b.n = 0;
         }
         if (++b.n > 10) throw new SessionError('rate_limited', 'Slow down.');
-        const ids = isPlainObject(payload) && Array.isArray(payload.answerIds) ? payload.answerIds.slice(0, 10) : [];
-        session.answer(playerId, ids);
+        // Choice questions send { answerIds: [...] }; the other kinds send { answer: <text | number | list | object> }.
+        const body = isPlainObject(payload) ? payload : {};
+        const answer = body.answer !== undefined ? body.answer : body.answerIds;
+        session.answer(playerId, limitAnswer(answer));
         if (typeof ack === 'function') ack({ ok: true, state: session.playerState(playerId) });
       } catch (err) {
         fail(ack, err);
