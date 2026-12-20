@@ -494,9 +494,18 @@
     $('bg-reset').disabled = !quiz.background;
   }
 
+  function renderTimeNote() {
+    const n = Number(quiz.timeWeight) || 0;
+    $('time-weight-note').textContent = n
+      ? `${n} % of each question's weight depends on speed: an instant answer keeps all of it, an answer at the last second keeps ${100 - n} %. The rest is for being right.`
+      : 'Off: only right or wrong counts, not how fast.';
+  }
+
   function fillSettings() {
     $('title').value = quiz.title || '';
     $('language').value = quiz.language || 'en';
+    $('time-weight').value = String(quiz.timeWeight || 0);
+    renderTimeNote();
     $('page-title').textContent = savedName ? 'Edit quiz' : 'New quiz';
     renderBackground();
   }
@@ -567,6 +576,12 @@
   function bindEvents() {
     $('title').addEventListener('input', (e) => {
       quiz.title = e.target.value;
+      markDirty();
+    });
+    $('time-weight').addEventListener('input', (e) => {
+      const n = Math.round(Number(e.target.value));
+      quiz.timeWeight = Number.isFinite(n) ? Math.min(50, Math.max(0, n)) : 0;
+      renderTimeNote();
       markDirty();
     });
     $('language').addEventListener('change', (e) => {

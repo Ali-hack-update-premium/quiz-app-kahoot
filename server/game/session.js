@@ -283,6 +283,11 @@ class Session extends EventEmitter {
     }
   }
 
+  // Points of one answer, including the speed part of the weight when the quiz uses it.
+  #points(q, answer) {
+    return scoring.questionPoints(q, answer.selected, answer.ms, this.template.timeWeight || 0);
+  }
+
   // ---------- standings
 
   // Points of every player counting only questions that were revealed, up to and including question `through`.
@@ -293,7 +298,7 @@ class Session extends EventEmitter {
       for (const k of this.revealed) {
         if (k > through) continue;
         const a = p.answers.get(k);
-        if (a) sum += scoring.questionPoints(this.questions[k], a.selected);
+        if (a) sum += this.#points(this.questions[k], a);
       }
       out.set(p.id, sum);
     }
@@ -350,7 +355,7 @@ class Session extends EventEmitter {
       sessionName: this.sessionName,
       phase: this.phase,
       serverNow: this.clock.now(),
-      quiz: { title: this.quiz.title, language: this.quiz.language, dir: this.quiz.dir, background: this.quiz.background, questionCount: n },
+      quiz: { title: this.quiz.title, language: this.quiz.language, dir: this.quiz.dir, background: this.quiz.background, questionCount: n, timeWeight: this.template.timeWeight || 0 },
       playerCount: this.players.size,
       timing: { introEndsAt: this.phase === 'intro' ? this.introEndsAt : null, endsAt: this.phase === 'answering' ? this.endsAt : null },
     };
@@ -426,7 +431,7 @@ class Session extends EventEmitter {
       view.myAnswered = Boolean(mine);
       view.mySelected = mine ? mine.selected : choice ? [] : null; // for choice questions: answer ids; otherwise what the player typed, picked or arranged
       view.myFraction = mine ? scoring.fractionCorrect(q, mine.selected) : 0;
-      view.myPoints = mine ? Math.round(scoring.questionPoints(q, mine.selected) * 100) / 100 : 0;
+      view.myPoints = mine ? Math.round(this.#points(q, mine) * 100) / 100 : 0;
     }
     return view;
   }
@@ -478,7 +483,7 @@ class Session extends EventEmitter {
           played,
           answered: Boolean(a),
           fraction: a && played ? scoring.fractionCorrect(q, value) : 0,
-          points: a && played ? Math.round(scoring.questionPoints(q, value) * 100) / 100 : 0,
+          points: a && played ? Math.round(this.#points(q, a) * 100) / 100 : 0,
           detail: this.#reportDetail(q, value),
           answers: q.answers.map((x) => ({ id: x.id, text: x.text, correct: x.correct, selected: selected.includes(x.id) })),
         };
@@ -537,7 +542,7 @@ class Session extends EventEmitter {
           selected: a ? a.selected : [],
           counted,
           fraction: a && counted ? scoring.fractionCorrect(q, a.selected) : 0,
-          points: a && counted ? Math.round(scoring.questionPoints(q, a.selected) * 100) / 100 : 0,
+          points: a && counted ? Math.round(this.#points(q, a) * 100) / 100 : 0,
           timeMs: a ? a.ms : null,
         };
       }),

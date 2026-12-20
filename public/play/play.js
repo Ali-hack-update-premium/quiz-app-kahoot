@@ -307,7 +307,9 @@
     const count = h('p', 'center-text muted');
     count.id = 'lobby-count';
     count.textContent = t('playersJoined', { n: state.playerCount });
-    card.append(h('h1', '', state.quiz.title), who, picker.el, waiting, count);
+    card.append(h('h1', '', state.quiz.title), who, picker.el, waiting);
+    if (state.quiz.timeWeight) card.append(h('p', 'center-text muted', t('speedCounts')));
+    card.append(count);
     show(card);
   }
 

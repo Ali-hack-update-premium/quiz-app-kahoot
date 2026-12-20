@@ -162,8 +162,17 @@ function detail(q, value) {
   return null;
 }
 
-function questionPoints(question, value) {
-  return fractionCorrect(question, value) * question.weight;
+// Share of the weight a player keeps for answering this fast. timeWeight (0 to 50) is the percentage of the weight that
+// depends on speed: an instant answer keeps all of it, an answer at the very end of the time limit keeps (100 - timeWeight)%.
+// timeWeight 0 (or no timing known) means time does not matter.
+function timeFactor(question, ms, timeWeight) {
+  if (!timeWeight || !Number.isFinite(ms) || !(question.timeLimitSec > 0)) return 1;
+  const used = Math.min(1, Math.max(0, ms / (question.timeLimitSec * 1000)));
+  return 1 - (timeWeight / 100) * used;
+}
+
+function questionPoints(question, value, ms, timeWeight = 0) {
+  return fractionCorrect(question, value) * question.weight * timeFactor(question, ms, timeWeight);
 }
 
 function totalWeight(questions) {
@@ -192,4 +201,4 @@ function rankPlayers(entries) {
   return ranks;
 }
 
-module.exports = { detail, cleanSelection, normText, matchesAny, normalizeAnswer, isChoice, isInputKind, takesAnswer, fractionCorrect, questionPoints, totalWeight, summarize, rankPlayers };
+module.exports = { detail, cleanSelection, normText, matchesAny, normalizeAnswer, isChoice, isInputKind, takesAnswer, fractionCorrect, questionPoints, timeFactor, totalWeight, summarize, rankPlayers };

@@ -209,7 +209,7 @@ Each question goes through these steps, all timed by the server:
 
 `next` moves one step (skip the intro, end the question now, go to the next question, finish after the last). `previous` goes back one question and shows its results; a question that was cut short is played again from the start. Players cannot change an answer once it is sent.
 
-**Scoring**: a multiple choice question gives `max(0, (correct picked - wrong picked) / correct answers)` of its weight (the other kinds are described in the table above). The final score is the sum of those points divided by the sum of all weights (shown as points and as a percentage). There is no speed bonus. Players with the same points share a rank.
+**Scoring**: a multiple choice question gives `max(0, (correct picked - wrong picked) / correct answers)` of its weight (the other kinds are described in the table above). The final score is the sum of those points divided by the sum of all weights (shown as points and as a percentage). By default speed does not matter. In the designer, **Speed counts (0 to 50 %)** makes that share of every question's weight depend on how fast the player answered: an instant answer keeps all of the weight, an answer at the last second keeps `100 - share` percent (linear in between), and wrong answers still get 0. The maximum score stays the sum of the weights, so a percentage never goes above 100. Players with the same points share a rank.
 
 **Safety**: players never receive the correct answers before the reveal, names are cleaned (1 to 20 characters, no hidden direction characters), join attempts are limited per address, sockets only accept pages from this server or the public tunnel address, and the admin socket needs the admin login.
 

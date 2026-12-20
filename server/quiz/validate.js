@@ -246,8 +246,19 @@ function validateTemplate(input, { backgroundExists } = {}) {
     });
   }
 
+  // Optional: the share (0 to 50 %) of every question's weight that depends on how fast the player answers. 0 = off.
+  let timeWeight = 0;
+  if (input.timeWeight !== undefined && input.timeWeight !== null) {
+    timeWeight = Number(input.timeWeight);
+    if (!Number.isInteger(timeWeight) || timeWeight < 0 || timeWeight > 50) {
+      add('timeWeight', 'The speed share must be a whole number from 0 to 50 percent.');
+      timeWeight = 0;
+    }
+  }
+
   const validIso = (s) => typeof s === 'string' && !Number.isNaN(Date.parse(s)) ? s : undefined;
   const template = { version: 1, title, language, background, questions };
+  if (timeWeight > 0) template.timeWeight = timeWeight;
   const createdAt = validIso(input.createdAt);
   if (createdAt) template.createdAt = createdAt;
   return { template, errors };
