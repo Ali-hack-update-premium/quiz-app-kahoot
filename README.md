@@ -160,10 +160,29 @@ Open `/admin/` and choose **New quiz**.
 
 - **Title** is also the file name: `data/templates/<Title>.txt` (plain JSON, easy to back up or copy to another computer).
 - **Quiz language** (English, German, Arabic) decides the language of the player screens. Arabic switches players to right-to-left.
-- **Questions** are Multiple Choice (2 to 6 answers, one or more correct) or True/False. Time limit is 5 to 300 seconds (default 20); weight is 1 to 1000 (default 10). Question and answer text can be formatted in the admin editor; players see plain text.
+- **Questions** come in nine kinds (see "Kinds of questions" below). Time limit is 5 to 300 seconds (default 20); weight is 1 to 1000 (default 10). Question and answer text can be formatted in the admin editor; players see plain text.
+- **Pictures**: every question can have a picture, and multiple choice answers and poll options can be pictures (JPG, PNG or WebP, max 5 MB). Pictures nobody uses any more are deleted when the quiz is saved or removed.
 - **Background**: upload a JPG, PNG or WebP (max 5 MB), or use the default.
 - **Save and preview** opens the quiz as players will see it (3 second big question, then answers with a countdown, then the correct answers). No session is needed. Use Previous, Replay and Next to move around.
 - Ctrl+S saves. Leaving with unsaved changes asks first.
+
+### Kinds of questions
+
+| Kind | What players do | Scoring |
+|---|---|---|
+| **Multiple choice** | Tap one answer. If you tick more than one correct answer in the designer, it becomes "select all that apply" and players press Submit. | `max(0, (right picks - wrong picks) / right answers)` |
+| **True / False** | Tap True or False (shown in the quiz language). | All or nothing |
+| **Type the answer** | Type a short text. You list the accepted answers. Capital letters, extra spaces, punctuation at the ends, Arabic vowel marks and Arabic-Indic digits are ignored. | All or nothing |
+| **Number (slider)** | Move a slider or type a number between your smallest and largest number. | Full points within your tolerance, then falling in a straight line to 0 at three times the tolerance. With tolerance 0 only the exact number counts. |
+| **Put in order** | Arrange 2 to 6 items with the arrow buttons. You enter them in the correct order; players get them mixed up (never already solved). | Share of items at the right place |
+| **Match pairs** | Choose the matching right side for each left side (2 to 6 pairs). | Share of pairs that are right |
+| **Fill in the blanks** | Fill in the missing words of a sentence, typed or picked from a word list. Write the sentence in the designer and click **Insert blank** (it puts `[[1]]`, `[[2]]` ... in the text). Each blank has its own accepted answers. | Share of blanks that are right |
+| **Poll (no score)** | Vote. There is no right answer; the results show how many chose each option. | No points, not part of the maximum score |
+| **Information slide** | Nothing. The text and picture stay on the screens until the admin clicks Next. Good for introducing a round. | No points |
+
+Polls and information slides always have weight 0, so they never change anyone's percentage: the final score is still the points earned divided by the sum of the weights of the scored questions. Typed answers, numbers, orders and so on are checked on the server; the phones never receive the solutions before the question is closed.
+
+On the admin screen, the big screen shows the same mixed-up items the phones show. After a question it shows the right answer, and for typed answers the most common things players typed, how many were right, and the average number. The player PDF lists the player's answer and the right answer for every kind.
 
 ## Live sessions (how the game works)
 
@@ -187,7 +206,7 @@ Each question goes through these steps, all timed by the server:
 
 `next` moves one step (skip the intro, end the question now, go to the next question, finish after the last). `previous` goes back one question and shows its results; a question that was cut short is played again from the start. Players cannot change an answer once it is sent.
 
-**Scoring**: a question gives `max(0, (correct picked - wrong picked) / correct answers)` of its weight. The final score is the sum of those points divided by the sum of all weights (shown as points and as a percentage). There is no speed bonus. Players with the same points share a rank.
+**Scoring**: a multiple choice question gives `max(0, (correct picked - wrong picked) / correct answers)` of its weight (the other kinds are described in the table above). The final score is the sum of those points divided by the sum of all weights (shown as points and as a percentage). There is no speed bonus. Players with the same points share a rank.
 
 **Safety**: players never receive the correct answers before the reveal, names are cleaned (1 to 20 characters, no hidden direction characters), join attempts are limited per address, sockets only accept pages from this server or the public tunnel address, and the admin socket needs the admin login.
 

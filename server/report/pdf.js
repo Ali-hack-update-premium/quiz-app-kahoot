@@ -153,11 +153,11 @@ function buildPdf(report, brand = {}) {
     const numW = 24;
     const head = para(q.text, { size: 12, bold: true, width: W - 90 - numW, x: 0 });
     const kind = q.points >= q.weight ? COLORS.green : q.points > 0 ? COLORS.orange : COLORS.red;
-    const pts = L.wrap(t('pointsOf', { n: q.points, max: q.weight }), { size: 10, bold: true, maxWidth: 140, rtl })[0];
-    const note = !q.played ? t('notPlayed') : !q.answered ? t('notAnswered') : '';
-    const rows = q.answers.map((a) => {
-      const label = q.type === 'tf' ? t(a.id) : a.text;
-      const tags = [a.selected ? t('legendPicked') : null, a.correct ? t('legendRight') : null].filter(Boolean).join('  ·  ');
+    const scored = q.type !== 'poll' && q.type !== 'info';
+    const pts = L.wrap(q.type === 'info' ? ' ' : scored ? t('pointsOf', { n: q.points, max: q.weight }) : t('reportPoll'), { size: 10, bold: true, maxWidth: 140, rtl })[0];
+    const note = q.type === 'info' ? t('reportInfoSlide') : !q.played ? t('notPlayed') : !q.answered ? t('notAnswered') : '';
+    const rows = answerRows(q, t).map(({ a, label }) => {
+      const tags = a.plain ? '' : [a.selected ? t('legendPicked') : null, a.correct ? t('legendRight') : null].filter(Boolean).join('  ·  ');
       const tagLine = tags ? L.wrap(tags, { size: 8, bold: true, maxWidth: 150, rtl })[0] : null;
       const tagW = tagLine ? Math.min(tagLine.width, 150) : 0;
       const textW = W - pad * 2 - markSize - gap - (tagW ? tagW + gap : 0);
@@ -195,11 +195,11 @@ function buildPdf(report, brand = {}) {
         }
         const chunk = lines.slice(from, from + Math.min(room, lines.length - from));
         const h = chunk.length * lh + pad * 2;
-        const style = r.a.correct ? { fill: COLORS.greenBg, stroke: COLORS.green, mark: COLORS.green } : r.a.selected ? { fill: COLORS.redBg, stroke: COLORS.red, mark: COLORS.red } : { fill: '#ffffff', stroke: COLORS.line, mark: COLORS.muted };
+        const style = r.a.correct ? { fill: COLORS.greenBg, stroke: COLORS.green, mark: COLORS.green } : r.a.neutral && r.a.selected ? { fill: COLORS.soft, stroke: accent, mark: accent } : r.a.selected ? { fill: COLORS.redBg, stroke: COLORS.red, mark: COLORS.red } : { fill: '#ffffff', stroke: COLORS.line, mark: COLORS.muted };
         doc.save().roundedRect(M, y, W, h, 4).lineWidth(0.8).fillAndStroke(style.fill, style.stroke).restore();
         // mark at the start side
         const mx = rtl ? M + W - pad - markSize : M + pad;
-        if (from === 0) drawMark(doc, mx, y + pad + (lh - 10) / 2, 10, r.a.correct ? 'ok' : r.a.selected ? 'no' : 'none', style.mark);
+        if (from === 0) drawMark(doc, mx, y + pad + (lh - 10) / 2, 10, r.a.correct || (r.a.neutral && r.a.selected) ? 'ok' : r.a.selected ? 'no' : 'none', style.mark);
         // answer text
         const tx = rtl ? M + pad + (r.tagW ? r.tagW + gap : 0) : M + pad + markSize + gap;
         chunk.forEach((ln, i) => L.drawLine(ln, { x: tx, baseline: y + pad + i * lh + 11 * 1.05, size: 11, boxWidth: r.textW, rtl, color: COLORS.text }));
@@ -229,6 +229,34 @@ function buildPdf(report, brand = {}) {
   }
   doc.end();
   return done;
+}
+
+// The lines under a question: one per answer for choice questions, otherwise built from the question's detail.
+// Each is { a: { correct, selected, neutral }, label }.
+function answerRows(q, t) {
+  const right = (label) => ({ a: { correct: true, plain: true }, label });
+  const verdict = (ok, given, label) => ({ a: { plain: true, ...(given ? (ok ? { correct: true } : { selected: true }) : {}) }, label });
+  const none = t('reportNoAnswer');
+  const d = q.detail;
+  if (q.type === 'tf' || q.type === 'mcq' || q.type === 'poll') {
+    return q.answers.map((x) => ({ a: { correct: Boolean(x.correct), selected: Boolean(x.selected), neutral: q.type === 'poll' }, label: q.type === 'tf' ? t(x.id) : x.text || '(picture)' }));
+  }
+  if (!d) return [];
+  if (q.type === 'text') return [verdict(d.ok, d.yours !== null, `${t('reportYourAnswer')}: ${d.yours === null ? none : d.yours}`), right(`${t('acceptedAnswers')}: ${d.accepted.join(' / ')}`)];
+  if (q.type === 'number') {
+    return [verdict(d.ok, d.yours !== null, `${t('reportYourAnswer')}: ${d.yours === null ? none : d.yours}`), right(`${t('correctNumber')}: ${d.correct}${d.tolerance ? `  (${t('toleranceNote', { n: d.tolerance })})` : ''}`)];
+  }
+  if (q.type === 'order') {
+    const allOk = d.yours !== null && d.ok.every(Boolean);
+    return [verdict(allOk, d.yours !== null, `${t('reportYourOrder')}: ${d.yours === null ? none : d.yours.map((x, k) => `${k + 1}. ${x}`).join('   ')}`), right(`${t('correctOrder')}: ${d.correct.map((x, k) => `${k + 1}. ${x}`).join('   ')}`)];
+  }
+  if (q.type === 'match') {
+    return d.rows.map((r) => (r.ok ? right(`${r.left}  –  ${r.correct}`) : verdict(false, r.yours !== null, `${r.left}  –  ${r.yours === null ? none : r.yours}   (${t('reportCorrect')}: ${r.correct})`)));
+  }
+  if (q.type === 'fill') {
+    return d.blanks.map((b, k) => (b.ok ? right(`${t('blankN', { n: k + 1 })}: ${b.yours}`) : verdict(false, b.yours !== null, `${t('blankN', { n: k + 1 })}: ${b.yours === null ? none : b.yours}   (${t('reportCorrect')}: ${b.accepted.join(' / ')})`)));
+  }
+  return [];
 }
 
 // Check, cross or empty circle, drawn as lines so no font needs these symbols.

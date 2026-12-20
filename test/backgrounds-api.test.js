@@ -195,3 +195,51 @@ test('exists and remove only accept names created by the upload route', () => {
   assert.doesNotThrow(() => bg.remove('../app.db'));
   assert.ok(fs.existsSync(path.join(files.DIRS.backgrounds, '..', 'app.db')));
 });
+
+// ---------- pictures in questions and answers
+
+const withPictures = (title, questionImage, answerImage) => ({
+  title,
+  background: null,
+  questions: [
+    { type: 'text', text: '<p>What is this?</p>', accepted: ['A cat'], image: questionImage },
+    { type: 'mcq', text: '<p>Which one?</p>', answers: [{ id: 'a', text: '', image: answerImage, correct: true }, { id: 'b', text: '<p>B</p>', correct: false }] },
+  ],
+});
+
+test('pictures of questions and answers are kept while a quiz uses them, even when it has no background', async () => {
+  const q = (await upload(PNG)).body.file;
+  const a = (await upload(JPG)).body.file;
+  assert.equal((await call('POST', '/api/admin/templates', withPictures('Pics', q, a))).status, 201);
+  const old = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  for (const f of onDisk()) fs.utimesSync(path.join(files.DIRS.backgrounds, f), old / 1000, old / 1000);
+  await upload(WEBP); // triggers the tidy-up of old unused pictures
+  assert.ok(onDisk().includes(q), 'the question picture stays');
+  assert.ok(onDisk().includes(a), 'the answer picture stays');
+  const view = (await call('GET', '/api/admin/templates/Pics/player-view')).body;
+  assert.equal(view.questions[0].image, `/backgrounds/${q}`);
+  assert.equal(view.questions[1].answers[0].image, `/backgrounds/${a}`);
+});
+
+test('replacing or removing a picture deletes the old file unless another quiz still uses it', async () => {
+  const q = (await upload(PNG)).body.file;
+  const a = (await upload(JPG)).body.file;
+  assert.equal((await call('POST', '/api/admin/templates', withPictures('One', q, a))).status, 201);
+  assert.equal((await call('POST', '/api/admin/templates/One/duplicate')).status, 201);
+  assert.equal((await call('PUT', '/api/admin/templates/One', withPictures('One', null, a))).status, 200);
+  assert.ok(onDisk().includes(q), 'the copy still uses the question picture');
+  assert.equal((await call('DELETE', '/api/admin/templates/One%20(copy)')).status, 200);
+  assert.ok(!onDisk().includes(q), 'nobody uses it any more');
+  assert.ok(onDisk().includes(a), 'quiz One still uses the answer picture');
+  assert.equal((await call('DELETE', '/api/admin/templates/One')).status, 200);
+  assert.deepEqual(onDisk(), []);
+});
+
+test('a quiz cannot use a picture that was never uploaded or a path outside the upload folder', async () => {
+  const ghost = `${'0'.repeat(24)}.png`;
+  const missing = await call('POST', '/api/admin/templates', withPictures('Ghost', ghost, null));
+  assert.equal(missing.status, 400);
+  assert.match(JSON.stringify(missing.body), /not found/);
+  const evil = await call('POST', '/api/admin/templates', withPictures('Evil', '../templates/Evil.txt', null));
+  assert.equal(evil.status, 400);
+});

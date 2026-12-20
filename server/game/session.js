@@ -472,7 +472,7 @@ class Session extends EventEmitter {
         return {
           number: k + 1,
           type: q.type,
-          text: q.text,
+          text: q.type === 'fill' ? q.text.replace(/\[\[\d{1,2}\]\]/g, '_____') : q.text,
           multiple: q.multiple,
           weight: q.weight,
           played,

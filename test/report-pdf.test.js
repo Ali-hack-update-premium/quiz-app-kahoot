@@ -205,3 +205,55 @@ test('a real finished session produces a signed report and a PDF with the right 
     p.close();
   }
 });
+
+test('the PDF shows every new kind of question with the player\'s answer and the right one, in German and Arabic too', { skip: skipTools }, async () => {
+  const { Session } = require('../server/game/session');
+  const { createFakeClock } = require('../support/fake-clock');
+  const template = (language) => ({
+    title: 'Kinds',
+    language,
+    background: null,
+    questions: [
+      { id: 'q1', type: 'info', text: 'Intro slide', answers: [], timeLimitSec: 10, weight: 0 },
+      { id: 'q2', type: 'text', text: 'Capital of France?', answers: [], accepted: ['Paris'], timeLimitSec: 10, weight: 10 },
+      { id: 'q3', type: 'number', text: 'Moon landing year?', answers: [], number: { min: 1900, max: 2100, step: 1, correct: 1969, tolerance: 0 }, timeLimitSec: 10, weight: 10 },
+      { id: 'q4', type: 'order', text: 'Smallest first', answers: [], items: [{ id: 'i1', text: 'Mouse' }, { id: 'i2', text: 'Cat' }, { id: 'i3', text: 'Horse' }], timeLimitSec: 10, weight: 10 },
+      { id: 'q5', type: 'match', text: 'Capitals', answers: [], pairs: [{ id: 'p1', left: 'France', right: 'Paris' }, { id: 'p2', left: 'Italy', right: 'Rome' }], timeLimitSec: 10, weight: 10 },
+      { id: 'q6', type: 'fill', text: 'The [[1]] is [[2]].', answers: [], blanks: [{ id: 'b1', accepted: ['sky'] }, { id: 'b2', accepted: ['blue'] }], wordBank: false, timeLimitSec: 10, weight: 10 },
+      { id: 'q7', type: 'poll', text: 'Tea or coffee?', answers: [{ id: 'a', text: 'Tea', correct: false }, { id: 'b', text: 'Coffee', correct: false }], timeLimitSec: 10, weight: 0 },
+    ],
+  });
+  for (const language of ['en', 'de', 'ar']) {
+    const clock = createFakeClock();
+    const s = new Session({ code: 'ABC234', sessionName: 'Kinds_x', template: template(language), clock, introMs: 100 });
+    const anna = s.join({ name: 'Anna' });
+    s.start();
+    s.next(); // leave the information slide
+    clock.advance(101);
+    s.answer(anna.id, 'paris');
+    s.next();
+    clock.advance(101);
+    s.answer(anna.id, 1970);
+    s.next();
+    clock.advance(101);
+    s.answer(anna.id, ['i2', 'i1', 'i3']);
+    s.next();
+    clock.advance(101);
+    s.answer(anna.id, { p1: 'p1', p2: 'p1' });
+    s.next();
+    clock.advance(101);
+    s.answer(anna.id, ['sky', 'green']);
+    s.next();
+    clock.advance(101);
+    s.answer(anna.id, ['b']);
+    s.next();
+    assert.equal(s.phase, 'finished');
+    const { text, pages } = readPdf(await buildPdf(s.playerReport(anna.id), { appName: 'Quiz' }));
+    assert.ok(pages >= 1);
+    if (language === 'ar') continue; // Arabic letters come out of the PDF text tools in visual order; the layout itself is covered by other tests
+    const flat = text.replace(/\s+/g, ' ');
+    for (const word of ['Intro slide', 'Capital of France?', 'paris', 'Paris', '1970', '1969', 'Mouse', 'Horse', 'France', 'Rome', 'green', 'sky', 'blue', 'Coffee']) assert.ok(flat.includes(word), `${language}: missing ${word}`);
+    if (language === 'de') assert.ok(flat.includes('Deine Antwort'), 'German labels');
+    else assert.ok(flat.includes('Your answer'), 'English labels');
+  }
+});

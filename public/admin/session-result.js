@@ -4,6 +4,7 @@
   const { api, el, formatDate, renderHeader } = window.Admin;
   const $ = (id) => document.getElementById(id);
   const name = new URLSearchParams(location.search).get('name') || '';
+  const KINDS = { mcq: 'Multiple choice', tf: 'True / False', text: 'Type the answer', number: 'Number', order: 'Order', match: 'Match', fill: 'Blanks', poll: 'Poll', info: 'Information' };
 
   function plain(html) {
     // DOMParser builds an inert document (nothing runs, nothing loads); only its text is used
@@ -25,8 +26,9 @@
         ...questions.map((q, k) => {
           const answered = r.players.filter((p) => p.answers[k] && p.answers[k].answered).length;
           const full = r.players.filter((p) => p.answers[k] && p.answers[k].fraction === 1).length;
+          const scored = q.type !== 'poll' && q.type !== 'info';
           const text = plain(q.text || '');
-          return el('tr', {}, el('td', {}, String(k + 1)), el('td', {}, text.length > 90 ? `${text.slice(0, 90)}…` : text), el('td', {}, `${answered} / ${r.players.length}`), el('td', {}, `${full} / ${r.players.length}`));
+          return el('tr', {}, el('td', {}, String(k + 1)), el('td', { class: 'muted' }, KINDS[q.type] || q.type), el('td', {}, text.length > 90 ? `${text.slice(0, 90)}…` : text), el('td', {}, q.type === 'info' ? '—' : `${answered} / ${r.players.length}`), el('td', {}, scored ? `${full} / ${r.players.length}` : '—'));
         })
       );
       $('questions-card').hidden = questions.length === 0;
