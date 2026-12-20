@@ -8,8 +8,9 @@
   const $ = (id) => document.getElementById(id);
   const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
   const SHAPES = ['▲', '◆', '●', '■', '★', '⬟'];
+  const QK = window.QKinds;
   const reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PHASE_LABEL = { lobby: 'Waiting for players', intro: 'Showing the question', answering: 'Players are answering', reveal: 'Answers revealed', finished: 'Quiz finished' };
+  const PHASE_LABEL = { lobby: 'Waiting for players', intro: 'Showing the question', answering: 'Players are answering', reveal: 'Answers revealed', info: 'Showing an information slide', finished: 'Quiz finished' };
 
   const app = { state: null, joinUrl: '', offset: 0, key: null, ticker: null, socket: null };
   const t = (key, vars) => I.t(app.state ? app.state.quiz.language : 'en', key, vars);
@@ -65,6 +66,39 @@
     );
   }
 
+  const HINTS = { poll: 'pollHint', order: 'orderHint', match: 'matchHint', fill: 'fillHint', text: 'typeAnswer' };
+
+  // How everybody did, for the kinds of questions that have no per-answer counts. Only the admin sees this.
+  function statsNode(state) {
+    const st = state.reveal && state.reveal.stats;
+    if (!st) return null;
+    const q = state.question;
+    const lines = [];
+    if (q.type === 'text') {
+      lines.push(`${st.correct} right, ${st.wrong} wrong`);
+      if (st.top && st.top.length) lines.push(`Most typed: ${st.top.map((x) => `“${x.text}” ×${x.count}`).join('   ')}`);
+    } else if (q.type === 'number') {
+      lines.push(`${st.correct} right, ${st.wrong} wrong`);
+      if (st.average !== null && st.average !== undefined) lines.push(`Average answer: ${st.average}`);
+    } else {
+      lines.push(`${st.perfect} of ${st.answered} got everything right`);
+      if (st.averagePercent !== null && st.averagePercent !== undefined) lines.push(`Average: ${st.averagePercent}% right`);
+    }
+    return el('div', { class: 'live-stats' }, lines.map((x) => el('div', {}, x)));
+  }
+
+  // While players answer, the big screen shows what they see (without any way to answer).
+  function overviewNode(q) {
+    const d = q.data || {};
+    if (q.type === 'number') return el('p', { class: 'qv-hint' }, `${d.number.min}  –  ${d.number.max}`);
+    if (q.type === 'order') return el('ul', { class: 'qv-chips' }, d.items.map((i) => el('li', {}, i.text)));
+    if (q.type === 'match') {
+      return el('div', { class: 'qv-two-cols' }, el('ul', { class: 'qv-chips' }, d.left.map((i) => el('li', {}, i.text))), el('ul', { class: 'qv-chips' }, d.right.map((i) => el('li', {}, i.text))));
+    }
+    if (q.type === 'fill' && d.bank) return el('ul', { class: 'qv-chips' }, d.bank.map((w) => el('li', {}, w)));
+    return null;
+  }
+
   function questionNode(state) {
     const lang = state.quiz.language;
     const q = state.question;
@@ -72,26 +106,47 @@
     root.dataset.phase = state.phase;
     root.setAttribute('dir', I.dirOf(lang));
     root.setAttribute('lang', lang);
+    const info = state.phase === 'info';
     const fill = el('div', { class: 'qv-timebar-fill', id: 'bar-fill' });
-    root.append(
-      el('div', { class: 'qv-top' }, el('span', { class: 'qv-count' }, t('questionOf', { n: q.index + 1, total: state.quiz.questionCount })), el('span', { class: 'qv-timer', id: 'qv-timer' }, t('seconds', { n: q.timeLimitSec }))),
-      el('div', { class: 'qv-timebar' }, fill),
-      el('h2', { class: 'qv-question' }, q.text)
-    );
-    if (q.multiple) root.append(el('p', { class: 'qv-hint' }, t('selectAll')));
-    const isTf = q.type === 'tf';
+    if (!info) {
+      root.append(
+        el('div', { class: 'qv-top' }, el('span', { class: 'qv-count' }, t('questionOf', { n: q.index + 1, total: state.quiz.questionCount })), el('span', { class: 'qv-timer', id: 'qv-timer' }, t('seconds', { n: q.timeLimitSec }))),
+        el('div', { class: 'qv-timebar' }, fill)
+      );
+    }
+    root.append(el('h2', { class: 'qv-question' }, QK.questionText(q)));
+    const img = QK.imageNode(q, t);
+    if (img) root.append(img);
+    const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
+    if (hintKey && !info) root.append(el('p', { class: 'qv-hint' }, t(hintKey)));
+    if (info || state.phase === 'intro') return root;
+
     const reveal = state.phase === 'reveal' ? state.reveal : null;
+    if (QK.isInput(q.type)) {
+      if (reveal) {
+        root.append(QK.solution(q, reveal.detail || q.detail, { t, mine: false }));
+        const stats = statsNode(state);
+        if (stats) root.append(stats);
+      } else {
+        const overview = overviewNode(q);
+        if (overview) root.append(overview);
+      }
+      return root;
+    }
+
+    const isTf = q.type === 'tf';
+    const poll = q.type === 'poll';
     const correct = new Set(reveal ? reveal.correctIds : []);
-    const answers = el('div', { class: `qv-answers${isTf ? ' tf' : ''}` });
+    const answers = el('div', { class: `qv-answers${isTf ? ' tf' : ''}${(q.answers || []).some((a) => a.image) ? ' has-images' : ''}` });
     (q.answers || []).forEach((a, i) => {
       const colorIndex = isTf ? (a.id === 'true' ? 2 : 1) : (i % 4) + 1;
       const classes = ['qv-answer'];
-      if (reveal) classes.push(correct.has(a.id) ? 'correct' : 'dim');
-      const b = el('div', { class: classes.join(' '), style: `--c: var(--answer-${colorIndex})` }, el('span', { class: 'qv-shape', 'aria-hidden': 'true' }, SHAPES[i % SHAPES.length]), el('span', { class: 'qv-label' }, isTf ? t(a.id) : a.text));
-      if (reveal) b.append(el('span', { class: 'qv-count-badge', title: 'Players who chose this' }, String(reveal.counts[a.id] ?? 0)), el('span', { class: 'qv-mark' }, correct.has(a.id) ? '✓' : ''));
+      if (reveal && !poll) classes.push(correct.has(a.id) ? 'correct' : 'dim');
+      const b = el('div', { class: classes.join(' '), style: `--c: var(--answer-${colorIndex})` }, el('span', { class: 'qv-shape', 'aria-hidden': 'true' }, SHAPES[i % SHAPES.length]), QK.labelNode(a, isTf, t));
+      if (reveal) b.append(el('span', { class: 'qv-count-badge', title: 'Players who chose this' }, String(reveal.counts[a.id] ?? 0)), el('span', { class: 'qv-mark' }, !poll && correct.has(a.id) ? '✓' : ''));
       answers.append(b);
     });
-    if (state.phase !== 'intro') root.append(answers);
+    root.append(answers);
     return root;
   }
 
@@ -200,7 +255,7 @@
   function drawControls(state) {
     $('controls').hidden = false;
     const main = $('btn-main');
-    const running = ['intro', 'answering', 'reveal'].includes(state.phase);
+    const running = ['intro', 'answering', 'reveal', 'info'].includes(state.phase);
     $('btn-prev').hidden = state.phase === 'lobby';
     $('btn-prev').disabled = !state.canPrevious;
     $('btn-end').hidden = !running;
@@ -309,7 +364,7 @@
 
     $('btn-main').addEventListener('click', () => {
       const s = app.state;
-      press(s.phase === 'lobby' ? 'start' : 'next', s.phase === 'reveal' && s.isLast ? 'Finish the quiz and show the final leaderboard?' : null);
+      press(s.phase === 'lobby' ? 'start' : 'next', (s.phase === 'reveal' || s.phase === 'info') && s.isLast ? 'Finish the quiz and show the final leaderboard?' : null);
     });
     $('btn-prev').addEventListener('click', () => press('previous', app.state.phase === 'answering' ? 'Go back? The answers to this question are cleared and it starts again.' : null));
     $('btn-end').addEventListener('click', () => press('end', 'End the quiz now? The question that is running still counts.'));

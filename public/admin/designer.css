@@ -109,3 +109,19 @@
 
 .editor-wrap { min-width: 0; }
 .editor-wrap .ql-container { height: auto; }
+
+/* the other kinds of questions */
+.q-row select { min-width: 12rem; }
+.answer-main { display: grid; gap: 6px; min-width: 0; }
+.picture-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.picture-field.small .btn { font-size: 0.8rem; }
+.picture-thumb { max-height: 64px; max-width: 120px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.list-editor, .blanks { display: grid; gap: 8px; }
+.list-row { display: flex; align-items: center; gap: 8px; }
+.list-row input[type="text"] { flex: 1; min-width: 0; padding: 9px 12px; }
+.pair-row input[type="text"] { flex: 1 1 0; }
+.row-num { flex: none; min-width: 1.6rem; text-align: center; font-weight: 700; color: var(--muted); }
+.answer-row.poll { grid-template-columns: auto 1fr auto; }
+.blank-box { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.check-row { display: flex; align-items: center; gap: 8px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--accent); }

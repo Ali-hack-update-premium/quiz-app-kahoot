@@ -5,6 +5,7 @@
 
   const L = window.PlayLogic;
   const A = window.Avatar;
+  const QK = window.QKinds;
   const I = window.I18n;
   const $ = (id) => document.getElementById(id);
   const screen = $('screen');
@@ -24,6 +25,7 @@
     offset: 0,
     picked: new Set(),
     pickedFor: -1,
+    draft: null, // what the player has typed or arranged on the current question but not sent yet
     ticker: null,
     report: null,
     sending: false,
@@ -324,8 +326,22 @@
     b.style.setProperty('--c', `var(--answer-${colorIndex})`);
     const shape = h('span', 'qv-shape', ['▲', '◆', '●', '■', '★', '⬟'][i % 6]);
     shape.setAttribute('aria-hidden', 'true');
-    b.append(shape, h('span', 'qv-label', isTf ? t(a.id) : a.text), h('span', 'qv-mark'));
+    b.append(shape, QK.labelNode(a, isTf, t), h('span', 'qv-mark'));
     return b;
+  }
+
+  const HINTS = { poll: 'pollHint', order: 'orderHint', match: 'matchHint', fill: 'fillHint' };
+
+  // An information slide: nothing to answer, the host moves on.
+  function infoNode(state) {
+    const q = state.question;
+    const root = h('div', 'qv play-qv');
+    root.dataset.phase = 'info';
+    root.append(h('h2', 'qv-question', q.text));
+    const img = QK.imageNode(q, t);
+    if (img) root.append(img);
+    root.append(h('p', 'qv-info-note', t('infoWait')));
+    return root;
   }
 
   function questionNode(state) {
@@ -337,30 +353,52 @@
     top.append(h('span', 'qv-count', t('questionOf', { n: q.index + 1, total: state.quiz.questionCount })), h('span', 'qv-timer', t('seconds', { n: q.timeLimitSec })));
     const bar = h('div', 'qv-timebar');
     bar.append(h('div', 'qv-timebar-fill'));
-    const hint = h('p', 'qv-hint', q.multiple ? t('selectAll') : '');
-    hint.hidden = !q.multiple || phase === 'reveal';
+    const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
+    const hint = h('p', 'qv-hint', hintKey ? t(hintKey) : '');
+    hint.hidden = !hintKey || phase === 'reveal';
     const isTf = q.type === 'tf';
-    const answers = h('div', `qv-answers${isTf ? ' tf' : ''}`);
+    const typed = QK.isInput(q.type);
+    const hasImages = (q.answers || []).some((a) => a.image);
+    const answers = h('div', `qv-answers${isTf ? ' tf' : ''}${hasImages ? ' has-images' : ''}`);
     const status = h('p', 'qv-status');
     status.setAttribute('role', 'status');
     const submit = h('button', 'btn qv-submit', t('submit'));
     submit.type = 'button';
     submit.hidden = true;
-    root.append(top, bar, h('h2', 'qv-question', q.text), hint, answers, submit, status);
+    const questionEl = h('h2', 'qv-question', QK.questionText(q));
+    const img = QK.imageNode(q, t);
+    root.append(top, bar, questionEl, ...(img ? [img] : []), hint, answers, submit, status);
 
     if (!q.answers) return root; // intro: only the question
 
+    const mine = state.myAnswer ? state.myAnswer.selected : null;
+
+    // ----- typed text, numbers, order, matching, blanks
+    if (typed) {
+      if (phase === 'reveal' && state.reveal) {
+        const box = QK.solution(q, state.reveal.detail, { t, mine: true });
+        answers.replaceWith(box);
+        return root;
+      }
+      return typedAnswering(state, { root, questionEl, answers, submit, status, mine });
+    }
+
+    // ----- buttons
     const buttons = q.answers.map((a, i) => answerButton(a, i, isTf));
     answers.append(...buttons);
-    const mine = state.myAnswer ? new Set(state.myAnswer.selected) : null;
 
     if (phase === 'reveal' && state.reveal) {
       const correct = new Set(state.reveal.correctIds);
       const picked = new Set(state.reveal.mySelected || []);
+      const poll = q.type === 'poll';
       buttons.forEach((b, i) => {
         const a = q.answers[i];
         b.disabled = true;
-        if (correct.has(a.id)) {
+        if (poll) {
+          // no right answer: show what everybody chose
+          b.append(h('span', 'qv-count-badge', String(state.reveal.counts[a.id] ?? 0)));
+          b.classList.add(picked.has(a.id) ? 'selected' : 'dim');
+        } else if (correct.has(a.id)) {
           b.classList.add('correct');
           b.querySelector('.qv-mark').textContent = '✓';
         } else if (picked.has(a.id)) {
@@ -372,10 +410,11 @@
     }
 
     // answering
-    if (mine) {
+    const choice = mine ? new Set(mine) : null;
+    if (choice) {
       buttons.forEach((b, i) => {
         b.disabled = true;
-        if (mine.has(q.answers[i].id)) b.classList.add('selected');
+        if (choice.has(q.answers[i].id)) b.classList.add('selected');
         else b.classList.add('dim');
       });
       status.textContent = t('answerSent');
@@ -393,7 +432,7 @@
     };
     const send = (ids) => {
       lockAll();
-      sendAnswer(ids, () => {
+      sendAnswer({ answerIds: ids }, () => {
         // refused: let the player try again if the question is still open
         buttons.forEach((b) => (b.disabled = false));
         submit.disabled = app.picked.size === 0;
@@ -427,6 +466,49 @@
     return root;
   }
 
+  // Typed text, a number, an order, matches or blanks: a widget and a Submit button.
+  function typedAnswering(state, { root, questionEl, answers, submit, status, mine }) {
+    const q = state.question;
+    const widget = QK.build(q, { t, onChange: () => {
+      submit.disabled = !widget.isComplete();
+      app.draft = { index: q.index, value: widget.getValue() };
+    } });
+    if (widget.replacesQuestion) questionEl.replaceWith(widget.el);
+    else {
+      answers.className = 'qv-inputs';
+      answers.append(widget.el);
+    }
+    submit.hidden = false;
+    if (mine !== null && mine !== undefined) {
+      widget.setValue(mine);
+      widget.disable();
+      submit.disabled = true;
+      status.textContent = t('answerSent');
+      status.classList.add('sent');
+      startTicker(state, root, { buttons: [], submit: {}, status: {}, widget: null });
+      return root;
+    }
+    if (app.draft && app.draft.index === q.index) widget.setValue(app.draft.value); // a redraw (for example after a reconnect) keeps what was typed
+    submit.disabled = !widget.isComplete();
+    const send = () => {
+      if (!widget.isComplete()) return;
+      const value = widget.getValue();
+      widget.disable();
+      submit.disabled = true;
+      // refused: draw the question again (what was typed is kept) so the player can try again while it is still open
+      sendAnswer({ answer: value }, () => app.state && show(questionNode(app.state)));
+    };
+    submit.onclick = send;
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('input[type="text"]')) {
+        e.preventDefault();
+        send();
+      }
+    });
+    startTicker(state, root, { buttons: [], submit, status, widget });
+    return root;
+  }
+
   // The screen is built first and put on the page right after (show() stops any running countdown),
   // so the countdown starts one tick later; otherwise it would be stopped before it ever ran.
   function startTicker(state, root, ui) {
@@ -445,6 +527,7 @@
         if (left <= 0) {
           stopTicker();
           ui.buttons.forEach((b) => (b.disabled = true));
+          if (ui.widget) ui.widget.disable();
           ui.submit.disabled = true;
           ui.status.textContent = t('timeUp');
         }
@@ -454,8 +537,8 @@
     }, 0);
   }
 
-  function sendAnswer(ids, onRefused) {
-    app.socket.emit('answer', { answerIds: ids }, (res) => {
+  function sendAnswer(payload, onRefused) {
+    app.socket.emit('answer', payload, (res) => {
       if (res && res.ok) return onState(res.state);
       const code = res && res.error;
       if (code === 'already_answered') return;
@@ -768,6 +851,10 @@
     if (state.phase === 'intro' || state.phase === 'answering') {
       setHeader({ feedback: true, exit: true });
       return show(questionNode(state));
+    }
+    if (state.phase === 'info') {
+      setHeader({ feedback: true, exit: true });
+      return show(infoNode(state));
     }
     if (state.phase === 'reveal') return revealScreen(state);
     if (state.phase === 'finished') {

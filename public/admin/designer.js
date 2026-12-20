@@ -17,6 +17,8 @@
   let openIndex = 0; // which question card is expanded (-1: none)
   let dirty = false;
   let pendingEditors = []; // editors are created after their card is in the page
+  let quillOf = {}; // the question text editor of each open card (for the "Insert blank" button)
+  let blankRedraws = {}; // redraws the blanks list of a fill-in question when the text gets or loses a blank
   let cards = [];
 
   // ---------- small helpers
@@ -122,10 +124,10 @@
         },
       },
       el('span', { class: 'q-num' }, String(i + 1)),
-      el('span', { class: 'badge' }, q.type === 'tf' ? 'True / False' : 'Multiple choice'),
+      el('span', { class: 'badge' }, M.TYPE_LABELS[q.type] || q.type),
       el('span', { class: 'q-summary' }, htmlToText(q.text) || 'New question'),
       problems.length ? el('span', { class: 'badge bad', title: problems.join('\n') }, 'Incomplete') : null,
-      el('span', { class: 'q-meta' }, `${q.timeLimitSec}s · ${q.weight} pts`),
+      el('span', { class: 'q-meta' }, q.type === 'info' ? 'no score' : M.UNSCORED.includes(q.type) ? `${q.timeLimitSec}s · no score` : `${q.timeLimitSec}s · ${q.weight} pts`),
       el(
         'span',
         { class: 'q-tools' },
@@ -162,6 +164,75 @@
     return el('label', { class: 'field' }, label, input);
   }
 
+  // ---------- pictures
+
+  async function uploadPicture(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return void showErrors(['Choose a JPG, PNG or WebP image.']);
+    if (file.size > MAX_IMAGE_BYTES) return void showErrors(['The image is too large. The maximum size is 5 MB.']);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const result = await api('POST', '/api/admin/backgrounds', form);
+      clearErrors();
+      return result.file;
+    } catch (err) {
+      showErrors([err.message]);
+      return undefined;
+    }
+  }
+
+  // A small picture with Add / Change / Remove buttons. onSet gets the new file name, or null for "no picture".
+  function pictureField(label, file, onSet, { small = false } = {}) {
+    const input = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true });
+    input.addEventListener('change', async () => {
+      const chosen = input.files[0];
+      input.value = '';
+      if (!chosen) return;
+      const name = await uploadPicture(chosen);
+      if (name) onSet(name);
+    });
+    return el(
+      'div',
+      { class: `picture-field${small ? ' small' : ''}` },
+      file ? el('img', { class: 'picture-thumb', src: `/backgrounds/${file}`, alt: '' }) : null,
+      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? `Change ${label}` : `+ ${label}`),
+      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove ${label}`, onclick: () => onSet(null) }, '✕') : null,
+      input
+    );
+  }
+
+  // ---------- small editors for the kinds of questions
+
+  function plainInput(value, { placeholder, label, maxlength = 120, onInput, dir }) {
+    const input = el('input', { type: 'text', value: value || '', placeholder, maxlength: String(maxlength), 'aria-label': label, autocomplete: 'off', dir: dir || I18n.dirOf(quiz.language), lang: quiz.language });
+    input.addEventListener('input', () => onInput(input.value));
+    return input;
+  }
+
+  // A list of short texts (accepted answers), at least `min`, at most `max`.
+  function listEditor(values, { label, placeholder, min = 1, max, onChange }) {
+    const host = el('div', { class: 'list-editor' });
+    const draw = (list) => {
+      host.replaceChildren(
+        ...list.map((v, k) =>
+          el(
+            'div',
+            { class: 'list-row' },
+            plainInput(v, { placeholder, label: `${label} ${k + 1}`, onInput: (text) => { list[k] = text; onChange(list.slice()); } }),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove ${label} ${k + 1}`, disabled: list.length <= min, onclick: () => { list.splice(k, 1); onChange(list.slice()); draw(list); } }, '✕')
+          )
+        ),
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: list.length >= max, onclick: () => { list.push(''); onChange(list.slice()); draw(list); } }, '+ Add another accepted answer'))
+      );
+    };
+    draw((values && values.length ? values : ['']).slice());
+    return host;
+  }
+
+  const set = (i, patch, opts) => update(i, { ...quiz.questions[i], ...patch }, opts);
+
+  // ---------- the part of a question card that depends on its kind
+
   function answersSection(q, i) {
     if (q.type === 'tf') {
       const lang = quiz.language;
@@ -180,16 +251,89 @@
       );
     }
 
+    if (q.type === 'text') {
+      return el(
+        'div',
+        { class: 'answers' },
+        el('span', { class: 'field-label' }, 'Accepted answers (capital letters, extra spaces and Arabic vowel marks are ignored)'),
+        listEditor(q.accepted, { label: 'Accepted answer', placeholder: 'For example: Paris', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].accepted = list; markDirty(); refreshHeader(i); } })
+      );
+    }
+
+    if (q.type === 'number') {
+      const field = (key, label, hint) =>
+        el('label', { class: 'field' }, label, (() => {
+          const input = el('input', { type: 'number', step: 'any', value: String(q.number[key]), 'aria-label': label, title: hint });
+          input.addEventListener('input', () => {
+            quiz.questions[i].number[key] = input.value === '' ? NaN : Number(input.value);
+            markDirty();
+            refreshHeader(i);
+          });
+          return input;
+        })());
+      return el(
+        'div',
+        {},
+        el('span', { class: 'field-label' }, 'Players move a slider (or type a number). Full points within the tolerance, fewer points up to three times the tolerance.'),
+        el('div', { class: 'q-row' }, field('min', 'Smallest number'), field('max', 'Largest number'), field('step', 'Step'), field('correct', 'Correct number'), field('tolerance', 'Tolerance (± counts as right)'))
+      );
+    }
+
+    if (q.type === 'order') {
+      const move = (k, to) => update(i, { ...q, items: M.moveItem(q.items, k, to) });
+      return el(
+        'div',
+        { class: 'answers' },
+        el('span', { class: 'field-label' }, 'Items in the CORRECT order, first to last. Players see them mixed up.'),
+        q.items.map((item, k) =>
+          el(
+            'div',
+            { class: 'list-row' },
+            el('span', { class: 'row-num' }, String(k + 1)),
+            plainInput(item.text, { placeholder: `Item ${k + 1}`, label: `Item ${k + 1}`, onInput: (text) => { quiz.questions[i].items[k].text = text; markDirty(); refreshHeader(i); } }),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Move item ${k + 1} up`, disabled: k === 0, onclick: () => move(k, k - 1) }, '↑'),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Move item ${k + 1} down`, disabled: k === q.items.length - 1, onclick: () => move(k, k + 1) }, '↓'),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove item ${k + 1}`, disabled: q.items.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, items: q.items.filter((_, n) => n !== k) }) }, '✕')
+          )
+        ),
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.items.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, items: [...q.items, { id: `i_${Math.random().toString(36).slice(2, 10)}`, text: '' }] }) }, '+ Add item'))
+      );
+    }
+
+    if (q.type === 'match') {
+      return el(
+        'div',
+        { class: 'answers' },
+        el('span', { class: 'field-label' }, 'Pairs that belong together. Players see the left side and choose the matching right side from a mixed-up list.'),
+        q.pairs.map((pair, k) =>
+          el(
+            'div',
+            { class: 'list-row pair-row' },
+            plainInput(pair.left, { placeholder: 'Left side', label: `Pair ${k + 1} left`, onInput: (text) => { quiz.questions[i].pairs[k].left = text; markDirty(); refreshHeader(i); } }),
+            el('span', { class: 'row-num' }, '↔'),
+            plainInput(pair.right, { placeholder: 'Right side', label: `Pair ${k + 1} right`, onInput: (text) => { quiz.questions[i].pairs[k].right = text; markDirty(); refreshHeader(i); } }),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove pair ${k + 1}`, disabled: q.pairs.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, pairs: q.pairs.filter((_, n) => n !== k) }) }, '✕')
+          )
+        ),
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.pairs.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, pairs: [...q.pairs, { id: `i_${Math.random().toString(36).slice(2, 10)}`, left: '', right: '' }] }) }, '+ Add pair'))
+      );
+    }
+
+    if (q.type === 'fill') return blanksSection(q, i);
+    if (q.type === 'info') return el('p', { class: 'muted' }, 'An information slide has no answers and no points. It stays on the screen until you click Next.');
+
+    // multiple choice and poll
+    const poll = q.type === 'poll';
     return el(
       'div',
       { class: 'answers' },
-      el('span', { class: 'field-label' }, 'Answers: tick every correct answer'),
+      el('span', { class: 'field-label' }, poll ? 'Options (players vote; no option is right, nobody gets points)' : 'Answers: tick every correct answer (tick several to make it a "select all that apply" question)'),
       q.answers.map((a, j) => {
         const host = el('div', {});
         pendingEditors.push(() =>
           makeEditor(host, a.text, {
             toolbar: ANSWER_TOOLBAR,
-            placeholder: `Answer ${j + 1}`,
+            placeholder: `${poll ? 'Option' : 'Answer'} ${j + 1}`,
             onChange: (html) => {
               quiz.questions[i].answers[j].text = html;
               markDirty();
@@ -199,40 +343,97 @@
         );
         const row = el(
           'div',
-          { class: `answer-row${a.correct ? ' correct' : ''}` },
-          el('input', {
-            type: 'checkbox',
-            checked: a.correct,
-            'aria-label': `Answer ${j + 1} is correct`,
-            onchange: (e) => {
-              row.classList.toggle('correct', e.target.checked);
-              update(i, M.toggleCorrect(quiz.questions[i], a.id), { rerender: false });
-            },
-          }),
-          host,
-          el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove answer ${j + 1}`, title: 'Remove answer', disabled: q.answers.length <= M.LIMITS.answers.min, onclick: () => update(i, M.removeAnswer(quiz.questions[i], a.id)) }, '✕')
+          { class: `answer-row${a.correct ? ' correct' : ''}${poll ? ' poll' : ''}` },
+          poll
+            ? el('span', { class: 'row-num' }, String(j + 1))
+            : el('input', {
+                type: 'checkbox',
+                checked: a.correct,
+                'aria-label': `Answer ${j + 1} is correct`,
+                onchange: (e) => {
+                  row.classList.toggle('correct', e.target.checked);
+                  update(i, M.toggleCorrect(quiz.questions[i], a.id), { rerender: false });
+                },
+              }),
+          el('div', { class: 'answer-main' }, host, pictureField('picture', a.image || null, (file) => { quiz.questions[i].answers[j].image = file || undefined; markDirty(); renderQuestions(); }, { small: true })),
+          el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove answer ${j + 1}`, title: 'Remove', disabled: q.answers.length <= M.LIMITS.answers.min, onclick: () => update(i, M.removeAnswer(quiz.questions[i], a.id)) }, '✕')
         );
         return row;
       }),
-      el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.answers.length >= M.LIMITS.answers.max, onclick: () => update(i, M.addAnswer(quiz.questions[i])) }, '+ Add answer'))
+      el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.answers.length >= M.LIMITS.answers.max, onclick: () => update(i, M.addAnswer(quiz.questions[i])) }, poll ? '+ Add option' : '+ Add answer'))
     );
   }
 
+  // Fill in the blanks: the text carries [[1]], [[2]] ... and each blank has its own accepted answers.
+  function blanksSection(q, i) {
+    const host = el('div', { class: 'blanks' });
+    const draw = () => {
+      const cur = quiz.questions[i];
+      host.replaceChildren(
+        ...cur.blanks.map((b, k) =>
+          el(
+            'div',
+            { class: 'blank-box' },
+            el('span', { class: 'field-label' }, `Blank ${k + 1}: accepted answers`),
+            listEditor(b.accepted, { label: `Blank ${k + 1} answer`, placeholder: 'Accepted answer', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].blanks[k].accepted = list; markDirty(); refreshHeader(i); } })
+          )
+        ),
+        el(
+          'label',
+          { class: 'check-row' },
+          el('input', { type: 'checkbox', checked: Boolean(cur.wordBank), onchange: (e) => { quiz.questions[i].wordBank = e.target.checked; markDirty(); } }),
+          'Players choose from a list of words instead of typing (the first accepted answer of each blank)'
+        )
+      );
+    };
+    blankRedraws[i] = draw;
+    draw();
+    return el('div', {}, el('span', { class: 'field-label' }, 'Write the sentence above and click "Insert blank" where a word is missing. The blanks are numbered [[1]], [[2]] ...'), host);
+  }
+
   function questionBody(q, i) {
-    const typeButton = (type, label) => el('button', { type: 'button', 'aria-pressed': String(q.type === type), onclick: () => q.type !== type && update(i, M.changeType(quiz.questions[i], type)) }, label);
+    const unscored = M.UNSCORED.includes(q.type);
+    const typeSelect = el(
+      'select',
+      { 'aria-label': 'Question type', onchange: (e) => update(i, M.changeType(quiz.questions[i], e.target.value)) },
+      M.TYPES.map(([value, label]) => el('option', { value, selected: q.type === value }, label))
+    );
 
     const textHost = el('div', {});
-    pendingEditors.push(() =>
-      makeEditor(textHost, q.text, {
+    pendingEditors.push(() => {
+      quillOf[i] = makeEditor(textHost, q.text, {
         toolbar: QUESTION_TOOLBAR,
-        placeholder: 'Type the question',
+        placeholder: q.type === 'info' ? 'Type the text to show' : 'Type the question',
         onChange: (html) => {
-          quiz.questions[i].text = html;
+          const cur = quiz.questions[i];
+          cur.text = html;
+          if (cur.type === 'fill') {
+            const synced = M.syncBlanks(cur);
+            const changed = synced.blanks.length !== cur.blanks.length;
+            quiz.questions[i] = synced;
+            if (changed && blankRedraws[i]) blankRedraws[i]();
+          }
           markDirty();
           refreshHeader(i);
         },
-      })
-    );
+      });
+    });
+
+    const insertBlank = q.type === 'fill'
+      ? el('button', {
+          class: 'btn secondary small',
+          type: 'button',
+          disabled: M.nextBlankNumber(q) > M.LIMITS.blanks,
+          onclick: () => {
+            const quill = quillOf[i];
+            const n = M.nextBlankNumber(quiz.questions[i]);
+            if (!quill || n > M.LIMITS.blanks) return;
+            const at = quill.getSelection(true);
+            quill.insertText(at ? at.index : quill.getLength() - 1, `[[${n}]]`, 'user');
+            quill.focus();
+          },
+        }, 'Insert blank')
+      : null;
 
     return el(
       'div',
@@ -240,17 +441,20 @@
       el(
         'div',
         { class: 'q-row' },
-        el('div', {}, el('span', { class: 'field-label' }, 'Question type'), el('div', { class: 'seg' }, typeButton('mcq', 'Multiple choice'), typeButton('tf', 'True / False'))),
-        numberField('Time limit (seconds)', q.timeLimitSec, { min: M.LIMITS.timeLimitSec.min, max: M.LIMITS.timeLimitSec.max, fallback: M.LIMITS.timeLimitSec.default, onValue: (v) => { quiz.questions[i].timeLimitSec = v; markDirty(); refreshHeader(i); } }),
-        numberField('Weight (points)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
+        el('label', { class: 'field' }, 'Question type', typeSelect),
+        q.type === 'info' ? null : numberField('Time limit (seconds)', q.timeLimitSec, { min: M.LIMITS.timeLimitSec.min, max: M.LIMITS.timeLimitSec.max, fallback: M.LIMITS.timeLimitSec.default, onValue: (v) => { quiz.questions[i].timeLimitSec = v; markDirty(); refreshHeader(i); } }),
+        unscored ? el('p', { class: 'muted field' }, q.type === 'poll' ? 'A poll is not scored.' : 'Not scored.') : numberField('Weight (points)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
       ),
-      el('div', {}, el('span', { class: 'field-label' }, 'Question'), textHost),
+      el('div', {}, el('span', { class: 'field-label' }, q.type === 'info' ? 'Text' : 'Question'), textHost, insertBlank),
+      pictureField('picture for the question', q.image || null, (file) => { quiz.questions[i].image = file; markDirty(); renderQuestions(); }),
       answersSection(q, i)
     );
   }
 
   function renderQuestions() {
     pendingEditors = [];
+    quillOf = {};
+    blankRedraws = {};
     cards = quiz.questions.map((q, i) => el('article', { class: `q-card${i === openIndex ? ' open' : ''}` }, buildHeader(q, i), i === openIndex ? questionBody(q, i) : null));
     $('questions').replaceChildren(...cards);
     pendingEditors.forEach((create) => create()); // now that the cards are in the page

@@ -64,7 +64,7 @@ router.post('/:name/duplicate', (req, res) => {
 
 // The quiz as a player sees it (plain text), including which answers are correct. For the admin preview.
 router.get('/:name/player-view', (req, res) => {
-  res.json(toPlayerQuiz(store.get(req.params.name), { includeCorrect: true }));
+  res.json(toPlayerQuiz(store.get(req.params.name), { includeCorrect: true, seed: 'preview' })); // items are shuffled like for players; the solutions come as `detail`
 });
 
 module.exports = router;

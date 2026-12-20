@@ -20,7 +20,9 @@
 
   // How did the player do on the question that was just revealed?
   function resultKind(reveal) {
-    if (!reveal || !reveal.mySelected || reveal.mySelected.length === 0) return 'none';
+    if (!reveal) return 'none';
+    const answered = reveal.myAnswered !== undefined ? reveal.myAnswered : Boolean(reveal.mySelected && reveal.mySelected.length);
+    if (!answered) return 'none';
     if (reveal.myFraction >= 1) return 'correct';
     if (reveal.myFraction > 0) return 'partial';
     return 'wrong';

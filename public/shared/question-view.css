@@ -162,3 +162,9 @@
   .qv-match-row { grid-template-columns: minmax(0, 1fr); }
   .qv-match-arrow { display: none; }
 }
+
+.qv-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.qv-chips li { padding: 0.5rem 1rem; font-size: 1.15rem; font-weight: 700; background: var(--card); border: 2px solid var(--border); border-radius: 999px; overflow-wrap: anywhere; }
+.qv-two-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.qv-answer .qv-count-badge { flex: none; min-width: 2.2em; text-align: center; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--card); color: var(--text); text-shadow: none; }
+.qv-picture:empty { display: none; }

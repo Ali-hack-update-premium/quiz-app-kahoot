@@ -2,7 +2,7 @@
 //
 //   const view = QuestionView.create(container, { lang: 'de', onSubmit(ids, info) {...} });
 //   view.showQuestion(question, { index: 0, total: 10 });   // 3 s big question, then answers and the countdown
-//   view.reveal();                                          // mark the correct answers (needs answer.correct)
+//   view.reveal();                                          // mark the correct answers (needs answer.correct, or question.detail for typed kinds)
 //
 // The 3 second introduction does not count towards the time limit: the countdown starts when the answers appear.
 (function () {
@@ -31,6 +31,9 @@
     let introTimer = null;
     let tickTimer = null;
     let buttons = [];
+    let widget = null;
+    const QK = window.QKinds;
+    const HINTS = { poll: 'pollHint', order: 'orderHint', match: 'matchHint', fill: 'fillHint' };
 
     root.classList.add('qv');
     root.setAttribute('dir', window.I18n.dirOf(lang));
@@ -42,6 +45,7 @@
     const bar = h('div', 'qv-timebar');
     bar.append(fill);
     const question = h('h2', 'qv-question');
+    const picture = h('div', 'qv-picture');
     const hint = h('p', 'qv-hint');
     const answers = h('div', 'qv-answers');
     const submit = h('button', 'btn qv-submit');
@@ -50,7 +54,7 @@
     status.setAttribute('role', 'status');
     const top = h('div', 'qv-top');
     top.append(count, timer);
-    root.replaceChildren(top, bar, question, hint, answers, submit, status);
+    root.replaceChildren(top, bar, question, picture, hint, answers, submit, status);
 
     function setPhase(next) {
       phase = next;
@@ -68,6 +72,7 @@
       if (locked) return;
       locked = true;
       buttons.forEach((b) => (b.disabled = true));
+      if (widget) widget.disable();
       submit.disabled = true;
       onSubmit(ids, info);
     }
@@ -82,7 +87,7 @@
         tickTimer = null;
         if (!locked) {
           status.textContent = t('timeUp');
-          lock([...selected], { timedOut: true });
+          lock(widget ? (widget.isComplete() ? widget.getValue() : []) : [...selected], { timedOut: true });
         }
       }
     }
@@ -103,7 +108,7 @@
       button.style.setProperty('--c', `var(--answer-${colorIndex})`);
       const shape = h('span', 'qv-shape', SHAPES[i % SHAPES.length]);
       shape.setAttribute('aria-hidden', 'true');
-      button.append(shape, h('span', 'qv-label', isTf ? t(a.id) : a.text), h('span', 'qv-mark'));
+      button.append(shape, QK.labelNode(a, isTf, t), h('span', 'qv-mark'));
       button.addEventListener('click', () => {
         if (phase !== 'answering' || locked) return;
         if (current.multiple) {
@@ -123,24 +128,50 @@
 
     function showQuestion(q, { index = 0, total = 1 } = {}) {
       stopTimers();
+      if (widget && widget.replacesQuestion && widget.el.isConnected) widget.el.replaceWith(question); // the blanks sentence stood in for the question text
       current = q;
       selected = new Set();
       locked = false;
+      widget = null;
       const isTf = q.type === 'tf';
+      const info = q.type === 'info';
+      top.hidden = bar.hidden = info;
       count.textContent = t('questionOf', { n: index + 1, total });
       timer.textContent = t('seconds', { n: q.timeLimitSec });
       fill.style.width = '100%';
-      question.textContent = q.text;
-      hint.textContent = q.multiple ? t('selectAll') : '';
-      hint.hidden = !q.multiple;
+      question.textContent = QK.questionText(q);
+      picture.replaceChildren(...[QK.imageNode(q, t)].filter(Boolean));
+      const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
+      hint.textContent = hintKey ? t(hintKey) : '';
+      hint.hidden = !hintKey;
       status.textContent = '';
-      buttons = q.answers.map((a, i) => buildAnswer(a, i, isTf));
-      answers.className = `qv-answers${isTf ? ' tf' : ''}${!isTf && !q.multiple && q.answers.length > 4 ? '' : ''}`;
-      answers.replaceChildren(...buttons);
       submit.textContent = t('submit');
       submit.disabled = true;
-      submit.hidden = !q.multiple;
-      submit.onclick = () => lock([...selected], { timedOut: false });
+      submit.hidden = true;
+      buttons = [];
+      answers.className = 'qv-answers';
+      answers.replaceChildren();
+      if (info) {
+        setPhase('info');
+        return;
+      }
+      if (QK.isInput(q.type)) {
+        widget = QK.build(q, { t, onChange: () => (submit.disabled = !widget.isComplete()) });
+        if (widget.replacesQuestion) question.replaceWith(widget.el);
+        else {
+          answers.className = 'qv-inputs';
+          answers.replaceChildren(widget.el);
+        }
+        submit.hidden = false;
+        submit.disabled = !widget.isComplete();
+        submit.onclick = () => lock(widget.getValue(), { timedOut: false });
+      } else {
+        buttons = q.answers.map((a, i) => buildAnswer(a, i, isTf));
+        answers.className = `qv-answers${isTf ? ' tf' : ''}${q.answers.some((a) => a.image) ? ' has-images' : ''}`;
+        answers.replaceChildren(...buttons);
+        submit.hidden = !q.multiple;
+        submit.onclick = () => lock([...selected], { timedOut: false });
+      }
       setPhase('intro');
       introTimer = setTimeout(startAnswering, introMs);
     }
@@ -150,12 +181,24 @@
       if (!current) return;
       stopTimers();
       locked = true;
+      if (QK.isInput(current.type)) {
+        if (widget) widget.disable();
+        const box = QK.solution(current, current.detail, { t, mine: false });
+        if (box) answers.replaceChildren(box);
+        answers.className = 'qv-answers';
+        submit.hidden = true;
+        setPhase('reveal');
+        return;
+      }
+      const poll = current.type === 'poll';
       buttons.forEach((button, i) => {
         const a = current.answers[i];
         button.disabled = true;
         const mark = button.querySelector('.qv-mark');
         button.classList.remove('selected');
-        if (a.correct) {
+        if (poll) {
+          button.classList.add(selected.has(a.id) ? 'selected' : 'dim');
+        } else if (a.correct) {
           button.classList.add('correct');
           mark.textContent = '✓';
         } else if (selected.has(a.id)) {
