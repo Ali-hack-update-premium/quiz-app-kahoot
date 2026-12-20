@@ -121,7 +121,7 @@ io.of('/admin').use((socket, next) => {
   return next(new Error('Not authorized'));
 });
 
-attachSockets({ io, manager, joinLimit: Number(process.env.QUIZ_JOIN_LIMIT) || 150 });
+attachSockets({ io, manager, joinLimit: Number(process.env.QUIZ_JOIN_LIMIT) || 300 }); // 150 players on one venue Wi-Fi share one address
 
 if (require.main === module) {
   manager.startSweeper();

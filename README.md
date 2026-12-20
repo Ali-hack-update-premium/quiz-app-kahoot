@@ -97,7 +97,7 @@ A Quiz Website, similar to Kahoot but more simple:
 - Polish the UI and fix small issues.
 ## Milestone 7: Testing (done)
 - Run the scoring unit tests.
-- Run a bot script with 100 simulated players answering together.
+- Run a bot script with 150 simulated players answering together.
 - Check on a real phone: the QR join, Arabic RTL, and all three languages.
 - Check error cases: disconnects, duplicate names, bad filenames, and Exit removing a player from the leaderboard.
 - Write a README covering the firewall, Wi-Fi and admin password setup.
@@ -214,7 +214,7 @@ Each question goes through these steps, all timed by the server:
 
 **Safety**: players never receive the correct answers before the reveal, names are cleaned (1 to 20 characters, no hidden direction characters), join attempts are limited per address, sockets only accept pages from this server or the public tunnel address, and the admin socket needs the admin login.
 
-**Players and reconnecting**: the join answer contains a secret token. If the phone locks or the page reloads, the player resumes with the token and keeps their place. The Exit button removes the player from the leaderboard. The limit is 100 players per quiz; change it with `maxPlayers` in `config.json`.
+**Players and reconnecting**: the join answer contains a secret token. If the phone locks or the page reloads, the player resumes with the token and keeps their place. The Exit button removes the player from the leaderboard. The limit is 150 players per quiz (up to 500); change it with `maxPlayers` in `config.json`.
 
 **Dates and times** are shown everywhere as `dd/mm/yyyy - hh:mm` (24 hours, the time zone of the computer that shows them; in the PDF, the time zone of the server). Only the result file names keep the sortable form `<QuizName>_2026-12-19_16-53-52.txt`, because `/` and `:` are not allowed in file names.
 
@@ -252,7 +252,7 @@ After the quiz, every player can download a PDF with their own results. Requeste
 - `npm test` runs all unit and integration tests (about 400). They use Node's built-in test runner and a throwaway data folder, config and branding (see `support/env.js`), so they never touch your real quizzes, sessions or password.
 - Tests that drive a real browser (`ui`, `player-ui`, `admin-sessions-ui`, `layout`, `logs`, `report-pdf` partly) need Chrome or Edge installed and skip themselves otherwise; set `CHROME_PATH` to use a specific browser. Some PDF checks need `pdftotext`/`pdfinfo` (poppler) and also skip without them.
 - `test/layout.test.js` plays a quiz on a 320 px phone in English, German and Arabic and checks that nothing sticks out of the screen and that Arabic is mirrored; it also checks the admin pages in a narrow window.
-- **Load test** with simulated players: start the app, then run `npm run loadtest -- --password "<admin password>"`. 100 bots join, play a 3 question quiz, fetch their reports, and 10 of them download the PDF at the same time. It prints how long each step took (median, 95th percentile, slowest) and fails if one is slower than 3 seconds (`--max-ms`). Other options: `--url http://192.168.1.20:3000`, `--players`, `--questions`, `--time`, `--pdfs`. It uses a temporary quiz that it deletes again. Example result on a laptop: every step under 100 ms and 10 PDFs at once in about 0.35 s.
+- **Load test** with simulated players: start the app, then run `npm run loadtest -- --password "<admin password>"`. 150 bots join, play a 3 question quiz, fetch their reports, and 10 of them download the PDF at the same time. It prints how long each step took (median, 95th percentile, slowest) and fails if one is slower than 3 seconds (`--max-ms`). Other options: `--url http://192.168.1.20:3000`, `--players` (default 150, up to 500), `--questions`, `--time`, `--pdfs`. It uses a temporary quiz that it deletes again. Example result on a laptop: every step under 100 ms and 10 PDFs at once in about 0.35 s.
 
 ### Check on real phones (manual)
 

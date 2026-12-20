@@ -1,4 +1,4 @@
-// A quick check that a full room of 100 players works: everyone joins, answers, and gets the right leaderboard.
+// A quick check that a full room of 150 players works: everyone joins, answers, and gets the right leaderboard.
 require('../support/env');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,9 +23,9 @@ after(() => {
   client.stop();
 });
 
-test('100 players join, answer and see the leaderboard; the 101st is turned away', async () => {
+test('150 players join, answer and see the leaderboard; the 151st is turned away', async () => {
   const { code } = (await admin('POST', '/api/admin/sessions', { quiz: 'Big Quiz' })).body;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 150; i++) {
     const s = await connect(base, '/play');
     sockets.push(s);
     const r = await call(s, 'join', { code, name: `Player ${i}` });
@@ -36,13 +36,13 @@ test('100 players join, answer and see the leaderboard; the 101st is turned away
   assert.equal((await call(extra, 'join', { code, name: 'One too many' })).error, 'full');
 
   assert.equal((await admin('POST', `/api/admin/sessions/${code}/start`)).status, 200);
-  await Promise.all(sockets.slice(0, 100).map((s) => waitState(s, (x) => x.phase === 'answering', 5000)));
+  await Promise.all(sockets.slice(0, 150).map((s) => waitState(s, (x) => x.phase === 'answering', 5000)));
   const t0 = Date.now();
-  await Promise.all(sockets.slice(0, 100).map((s, i) => call(s, 'answer', { answerIds: [i < 40 ? 'a' : 'b'] })));
-  const states = await Promise.all(sockets.slice(0, 100).map((s) => waitState(s, (x) => x.phase === 'reveal', 5000)));
+  await Promise.all(sockets.slice(0, 150).map((s, i) => call(s, 'answer', { answerIds: [i < 40 ? 'a' : 'b'] })));
+  const states = await Promise.all(sockets.slice(0, 150).map((s) => waitState(s, (x) => x.phase === 'reveal', 5000)));
   assert.ok(Date.now() - t0 < 5000, 'everyone gets the reveal quickly');
-  assert.equal(states[0].leaderboard.total, 100);
+  assert.equal(states[0].leaderboard.total, 150);
   assert.equal(states[0].leaderboard.top.length, 10);
   assert.equal(states.filter((s) => s.me.rank === 1).length, 40);
-  assert.equal(states[99].me.rank, 41);
+  assert.equal(states[149].me.rank, 41);
 });

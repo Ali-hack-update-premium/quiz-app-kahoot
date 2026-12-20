@@ -155,7 +155,8 @@ function buildPdf(report, brand = {}) {
     const kind = q.points >= q.weight ? COLORS.green : q.points > 0 ? COLORS.orange : COLORS.red;
     const scored = q.type !== 'poll' && q.type !== 'info';
     const pts = L.wrap(q.type === 'info' ? ' ' : scored ? t('pointsOf', { n: q.points, max: q.weight }) : t('reportPoll'), { size: 10, bold: true, maxWidth: 140, rtl })[0];
-    const note = q.type === 'info' ? t('reportInfoSlide') : !q.played ? t('notPlayed') : !q.answered ? t('notAnswered') : '';
+    const status = q.type === 'info' ? t('reportInfoSlide') : !q.played ? t('notPlayed') : !q.answered ? t('notAnswered') : '';
+    const note = [q.hasVideo ? t('reportVideoQuestion') : '', status].filter(Boolean).join('  ·  ');
     const rows = answerRows(q, t).map(({ a, label }) => {
       const tags = a.plain ? '' : [a.selected ? t('legendPicked') : null, a.correct ? t('legendRight') : null].filter(Boolean).join('  ·  ');
       const tagLine = tags ? L.wrap(tags, { size: 8, bold: true, maxWidth: 150, rtl })[0] : null;

@@ -257,3 +257,15 @@ test('the PDF shows every new kind of question with the player\'s answer and the
     else assert.ok(flat.includes('Your answer'), 'English labels');
   }
 });
+
+test('a question that had a video says so, in every language', { skip: skipTools }, async () => {
+  const withVideo = (lang, dir) => report({ quiz: { title: 'V', language: lang, dir }, player: { name: 'Ann', rank: 1, playerCount: 1, points: 10, maxPoints: 10, percent: 100 } }, [
+    q(1, 'Watch the clip', [ans('a', 'Yes', true, true), ans('b', 'No', false, false)], { hasVideo: true }),
+    q(2, 'No clip here', [ans('a', 'Yes', true, true), ans('b', 'No', false, false)]),
+  ]);
+  const en = readPdf(await buildPdf(withVideo('en', 'ltr'))).text;
+  assert.equal((en.match(/Video question/g) || []).length, 1, 'only the question with a video has the note');
+  assert.match(readPdf(await buildPdf(withVideo('de', 'ltr'))).text, /Videofrage/);
+  const ar = await buildPdf(withVideo('ar', 'rtl'));
+  assert.ok(ar.length > 1000, 'the Arabic report builds');
+});

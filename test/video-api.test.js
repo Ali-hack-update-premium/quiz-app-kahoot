@@ -96,6 +96,7 @@ test('removing the video from a quiz deletes the file unless another quiz uses i
   assert.equal((await call('PUT', '/api/admin/templates/B', quiz('B'))).status, 200);
   assert.deepEqual(onDisk(), []);
   const orphan = (await uploadVideo(WEBM, 'o.webm', 'video/webm')).body.file;
+  await new Promise((r) => setTimeout(r, 20)); // the file's time stamp must be in the past
   assert.equal(bg.pruneOrphans(0), 1);
   assert.equal(onDisk().includes(orphan), false);
 });
@@ -106,4 +107,23 @@ test('players get the video address; questions without video get null', () => {
   const view = toPlayerQuiz(t, {});
   assert.equal(view.questions[0].video, `/backgrounds/${file}`);
   assert.equal(view.questions[1].video, null);
+});
+
+test('the finished player report marks questions that had a video', () => {
+  const { Session } = require('../server/game/session');
+  const { createFakeClock } = require('../support/fake-clock');
+  const file = 'b'.repeat(24) + '.webm';
+  const mk = (extra) => ({ type: 'mcq', text: '<p>Q</p>', ...extra, answers: [{ text: 'A', correct: true }, { text: 'B' }] });
+  const { template } = validateTemplate({ title: 'T', questions: [mk({ video: file }), mk({})] });
+  const clock = createFakeClock();
+  const s = new Session({ code: 'ABC234', sessionName: 'T_x', template, clock, introMs: 10 });
+  const p = s.join({ name: 'Ann' });
+  s.start();
+  for (let k = 0; k < 2; k++) {
+    clock.advance(11);
+    s.answer(p.id, [s.questions[k].answers[0].id]);
+    s.next();
+  }
+  assert.equal(s.phase, 'finished');
+  assert.deepEqual(s.playerReport(p.id).questions.map((q) => q.hasVideo), [true, false]);
 });

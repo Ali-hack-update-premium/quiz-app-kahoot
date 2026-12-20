@@ -26,7 +26,7 @@ function limitAnswer(answer) {
 }
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : '');
 
-function attachSockets({ io, manager, throttleMs = 150, joinLimit = 150 }) {
+function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
   const play = io.of('/play');
   const admin = io.of('/admin');
   const joinLimiter = createLimiter({ max: joinLimit, windowMs: 60_000 }); // join/resume attempts per address; phones may share one

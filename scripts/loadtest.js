@@ -4,12 +4,12 @@
 // A sample of bots also downloads the PDF at the same time. At the end it prints how fast everything was.
 //
 //   npm run loadtest -- --password "your admin password"
-//   npm run loadtest -- --url http://192.168.1.20:3000 --players 100 --questions 5 --password ...
+//   npm run loadtest -- --url http://192.168.1.20:3000 --players 150 --questions 5 --password ...
 //
 // Options (or environment variables in capitals, e.g. ADMIN_PASSWORD):
 //   --url        server address                      (default http://localhost:<port from config.json>)
 //   --password   admin password                      (ADMIN_PASSWORD)
-//   --players    number of bots                      (default 100, the app's limit)
+//   --players    number of bots                      (default 150, the app's default limit)
 //   --questions  number of questions                 (default 3)
 //   --time       seconds per question                (default 20)
 //   --pdfs       bots that also download the PDF     (default 10)
@@ -19,7 +19,7 @@
 const path = require('path');
 
 function parseArgs(argv, env = process.env) {
-  const opts = { players: 100, questions: 3, time: 20, pdfs: 10, maxMs: 3000, url: env.QUIZ_URL || null, password: env.ADMIN_PASSWORD || null };
+  const opts = { players: 150, questions: 3, time: 20, pdfs: 10, maxMs: 3000, url: env.QUIZ_URL || null, password: env.ADMIN_PASSWORD || null };
   const map = { '--url': 'url', '--password': 'password', '--players': 'players', '--questions': 'questions', '--time': 'time', '--pdfs': 'pdfs', '--max-ms': 'maxMs' };
   for (let i = 0; i < argv.length; i++) {
     const key = map[argv[i]];
@@ -29,7 +29,7 @@ function parseArgs(argv, env = process.env) {
     opts[key] = ['url', 'password'].includes(key) ? value : Number(value);
     if (!['url', 'password'].includes(key) && !Number.isFinite(opts[key])) throw new Error(`${argv[i - 1]} must be a number`);
   }
-  opts.players = Math.max(1, Math.min(100, Math.round(opts.players)));
+  opts.players = Math.max(1, Math.min(500, Math.round(opts.players)));
   opts.questions = Math.max(1, Math.min(50, Math.round(opts.questions)));
   opts.time = Math.max(5, Math.min(300, Math.round(opts.time)));
   opts.pdfs = Math.max(0, Math.min(opts.players, Math.round(opts.pdfs)));

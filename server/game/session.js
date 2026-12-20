@@ -19,7 +19,7 @@ class SessionError extends Error {
   }
 }
 
-const DEFAULTS = { introMs: 3000, maxPlayers: 100, topCount: 10 };
+const DEFAULTS = { introMs: 3000, maxPlayers: 150, topCount: 10 };
 const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g; // could be used to disguise names
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 const NAME_MAX = 20;
@@ -480,6 +480,7 @@ class Session extends EventEmitter {
           type: q.type,
           text: q.type === 'fill' ? q.text.replace(/\[\[\d{1,2}\]\]/g, '_____') : q.text,
           multiple: q.multiple,
+          hasVideo: Boolean(q.video),
           weight: q.weight,
           played,
           answered: Boolean(a),

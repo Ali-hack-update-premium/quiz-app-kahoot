@@ -25,7 +25,7 @@ function stamp(ms) {
 }
 
 class SessionManager extends EventEmitter {
-  constructor({ clock, introMs, maxPlayers = 100, maxActive = 10 } = {}) {
+  constructor({ clock, introMs, maxPlayers = 150, maxActive = 10 } = {}) {
     super();
     this.clock = clock;
     this.introMs = introMs;
