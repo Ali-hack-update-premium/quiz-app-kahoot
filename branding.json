@@ -1,11 +1,11 @@
 {
-  "appName": "Quiz",
+  "appName": "Korani Quiz",
   "tagline": "",
   "logo": "/assets/logo.png",
-  "favicon": null,
+  "favicon": "/assets/favicon.png",
   "defaultBackground": "/assets/default-bg.jpg",
   "theme": "light",
-  "radius": "14px",
+  "radius": "12px",
   "fonts": {
     "latin": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
     "arabic": "\"Noto Naskh Arabic\", \"Segoe UI\", Tahoma, Arial, sans-serif"
@@ -39,34 +39,36 @@
   ],
   "colors": {
     "light": {
-      "bg": "#f4f5fb",
+      "bg": "#f5f2ea",
       "card": "#ffffff",
-      "text": "#1d1f2b",
-      "muted": "#6b6f85",
-      "border": "#d9dbe8",
-      "accent": "#5b4bdb",
+      "text": "#17224f",
+      "muted": "#5c6483",
+      "border": "#ddd5c2",
+      "accent": "#1e326e",
       "accentText": "#ffffff",
-      "error": "#c62828",
+      "gold": "#b8955a",
+      "error": "#b3261e",
       "success": "#2e7d32",
-      "overlay": "rgba(0, 0, 0, 0.45)"
+      "overlay": "rgba(16, 28, 72, 0.3)"
     },
     "dark": {
-      "bg": "#14151d",
-      "card": "#1e2030",
-      "text": "#eceefa",
-      "muted": "#9a9eb8",
-      "border": "#34374d",
-      "accent": "#8b7dff",
-      "accentText": "#14151d",
-      "error": "#ff7a7a",
-      "success": "#66bb6a",
-      "overlay": "rgba(0, 0, 0, 0.55)"
+      "bg": "#0e1840",
+      "card": "#172456",
+      "text": "#f4efe3",
+      "muted": "#aab2d0",
+      "border": "#2f3f7a",
+      "accent": "#d6b982",
+      "accentText": "#14204f",
+      "gold": "#d6b982",
+      "error": "#ff8a80",
+      "success": "#7cc980",
+      "overlay": "rgba(10, 18, 54, 0.35)"
     }
   },
   "answerColors": [
-    "#e21b3c",
-    "#1368ce",
-    "#d89e00",
-    "#26890c"
+    "#2457b8",
+    "#a37a2c",
+    "#1f7a78",
+    "#8e2f4f"
   ]
 }

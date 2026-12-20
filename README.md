@@ -310,7 +310,7 @@ Run `ngrok http 3000`, then start the app with `PUBLIC_BASE_URL` set to the `htt
 
 ## Theme and branding
 
-Everything visual is controlled from one file: `branding.json` in the project root. Edit it, save, and refresh the browser. No restart is needed. If you make a mistake (bad JSON, an invalid color), the app keeps the last good settings or the default for that value, and logs a warning in the error log.
+Everything visual is controlled from one file: `branding.json` in the project root. It ships with the Korani look (navy and gold, the Korani logo, the ornament pattern as the default background); the picture files are in `public/assets/` (`logo.png`, `favicon.png`, `ornament.png`, `default-bg.jpg`). Edit it, save, and refresh the browser. No restart is needed. If you make a mistake (bad JSON, an invalid color), the app keeps the last good settings or the default for that value, and logs a warning in the error log.
 
 | Key | What it does |
 |---|---|
@@ -318,7 +318,7 @@ Everything visual is controlled from one file: `branding.json` in the project ro
 | `logo`, `favicon` | Paths such as `/assets/logo.png` (put the file in `public/assets/`). `null` hides them |
 | `defaultBackground` | Quiz background used when a quiz has none of its own. `null` for a plain color |
 | `theme` | `light` (default), `dark`, or `auto` (follows the device light/dark setting) |
-| `colors.light`, `colors.dark` | `bg`, `card`, `text`, `muted`, `border`, `accent`, `accentText`, `error`, `success`, `overlay` (hex, `rgb()`, `hsl()` or a color name) |
+| `colors.light`, `colors.dark` | `bg`, `card`, `text`, `muted`, `border`, `accent`, `accentText`, `gold` (the accent line under headers and on cards), `error`, `success`, `overlay` (hex, `rgb()`, `hsl()` or a color name) |
 | `answerColors` | 2 to 8 colors for the answer buttons |
 | `radius` | Corner roundness, e.g. `14px` |
 | `fonts.latin`, `fonts.arabic` | Font stacks for Latin/German and Arabic text |

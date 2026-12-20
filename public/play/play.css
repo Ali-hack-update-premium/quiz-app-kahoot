@@ -14,6 +14,8 @@ body { -webkit-tap-highlight-color: transparent; }
   background: transparent; /* the quiz background shows through; the buttons keep their own background */
 }
 .play-header .btn.secondary { background: var(--card); }
+/* The logo is dark blue, so it sits on a card-colored pill to stay readable over any quiz background. */
+.play-header .brand-logo { padding: 5px 12px; background: var(--card); border: 1px solid var(--gold); border-radius: 999px; height: 44px; }
 .play-header .spacer { flex: 1; }
 .btn.small { padding: 8px 14px; font-size: 0.9rem; }
 .btn.large { padding: 18px 28px; font-size: 1.2rem; border-radius: var(--radius); }
@@ -29,7 +31,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .screen .center-text { text-align: center; }
 
 /* join and lobby */
-.join-card { display: grid; gap: 16px; }
+.join-card { display: grid; gap: 16px; border-top: 4px solid var(--gold); }
 .join-card .brand-logo { height: 72px; }
 .avatar-preview { justify-self: center; width: 132px; height: 132px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border); color: var(--muted); display: grid; place-items: center; overflow: hidden; }
 .avatar-preview svg { width: 100%; height: 100%; }

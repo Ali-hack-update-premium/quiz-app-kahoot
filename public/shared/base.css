@@ -52,6 +52,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); bo
   cursor: pointer;
 }
 .btn:disabled { opacity: 0.6; cursor: wait; }
+.btn:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--gold); }
 .btn.secondary { color: var(--text); background: transparent; border: 1px solid var(--muted); font-weight: 400; padding: 8px 14px; }
 
 .error { color: var(--error); font-size: 0.9rem; min-height: 1.2em; margin: 0; text-align: center; }

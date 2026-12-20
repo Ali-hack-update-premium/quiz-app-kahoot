@@ -5,9 +5,11 @@
   gap: 20px;
   padding: 10px 24px;
   background: var(--card);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 3px solid var(--gold);
 }
 .app-title { font-size: 1.05rem; }
+.app-header .brand-logo { height: 40px; }
+main.page > .card, main.page > section > .card { border-top: 3px solid var(--gold); }
 .app-header nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
 .app-header nav a {
   padding: 6px 12px;
@@ -42,7 +44,9 @@ table.list a:not(.btn):hover { text-decoration: underline; }
 .banner { padding: 10px 14px; border-radius: calc(var(--radius) * 0.6); border: 1px solid var(--error); color: var(--error); }
 
 @media (max-width: 720px) {
-  .app-header { flex-wrap: wrap; }
+  .app-header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .app-title { display: none; } /* the logo already says who we are */
+  .app-header .brand-logo { height: 32px; }
   table.list .hide-narrow { display: none; }
 }
 

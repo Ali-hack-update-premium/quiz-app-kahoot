@@ -115,7 +115,7 @@ test('logo, favicon and background can be switched off with null', () => {
 
 test('appName and tagline are trimmed, stripped of control characters and length limited', () => {
   assert.equal(norm({ appName: '  Quiz\u0000 Night \n' }).branding.appName, 'Quiz Night');
-  assert.equal(norm({ appName: 'x'.repeat(61) }).branding.appName, 'Quiz');
+  assert.equal(norm({ appName: 'x'.repeat(61) }).branding.appName, 'Korani Quiz');
   assert.equal(norm({ tagline: '' }).warnings.length, 0);
   assert.equal(norm({ tagline: 'y'.repeat(121) }).warnings.length, 1);
 });
