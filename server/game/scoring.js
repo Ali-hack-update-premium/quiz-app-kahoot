@@ -7,6 +7,7 @@
 const CHOICE = ['mcq', 'tf', 'poll'];
 const isChoice = (q) => CHOICE.includes(q.type);
 const takesAnswer = (q) => q.type !== 'info';
+const isInputKind = (type) => ['text', 'number', 'order', 'match', 'fill'].includes(type);
 
 // Keeps only answer ids that exist in the question, each once.
 function cleanSelection(question, selectedIds) {
@@ -135,6 +136,32 @@ function fractionCorrect(q, value) {
   return 0;
 }
 
+// The right answer of a question that has no list of answers, together with what one player gave (value null: nobody in particular).
+// Used by the take-home report and by every reveal screen, so they all show the same thing.
+function detail(q, value) {
+  const given = value !== null && value !== undefined;
+  const ok = given && fractionCorrect(q, value) >= 1;
+  if (q.type === 'text') return { yours: given ? value : null, accepted: q.accepted, ok };
+  if (q.type === 'number') return { yours: given ? value : null, correct: q.number.correct, tolerance: q.number.tolerance, ok };
+  if (q.type === 'order') {
+    const text = (id) => (q.items.find((i) => i.id === id) || {}).text || '';
+    return { yours: given ? value.map(text) : null, correct: q.items.map((i) => i.text), ok: q.items.map((item, k) => given && value[k] === item.id) };
+  }
+  if (q.type === 'match') {
+    return {
+      rows: q.left.map((l, k) => {
+        const picked = given ? value[l.id] : null;
+        const pickedItem = picked ? q.right.find((r) => r.id === picked) : null;
+        return { left: l.text, yours: pickedItem ? pickedItem.text : null, correct: q.right[k].text, ok: picked === l.id };
+      }),
+    };
+  }
+  if (q.type === 'fill') {
+    return { blanks: q.blanks.map((b, k) => ({ yours: given && value[k] ? value[k] : null, accepted: b.accepted, ok: given ? matchesAny(value[k], b.accepted) : false })) };
+  }
+  return null;
+}
+
 function questionPoints(question, value) {
   return fractionCorrect(question, value) * question.weight;
 }
@@ -165,4 +192,4 @@ function rankPlayers(entries) {
   return ranks;
 }
 
-module.exports = { cleanSelection, normText, matchesAny, normalizeAnswer, isChoice, takesAnswer, fractionCorrect, questionPoints, totalWeight, summarize, rankPlayers };
+module.exports = { detail, cleanSelection, normText, matchesAny, normalizeAnswer, isChoice, isInputKind, takesAnswer, fractionCorrect, questionPoints, totalWeight, summarize, rankPlayers };

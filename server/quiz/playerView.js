@@ -12,6 +12,7 @@
 //   fill     parts [text before blank 1, between, ... after the last], blankCount, bank (words to choose from, or null), blanks [{id, accepted}] (solution only)
 const { toPlainText } = require('./richtext');
 const { BLANK_RE } = require('./validate');
+const scoring = require('../game/scoring');
 
 const RTL_LANGUAGES = ['ar'];
 const directionFor = (language) => (RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
@@ -54,7 +55,7 @@ function fillParts(plain) {
 }
 
 function toPlayerQuiz(template, { includeCorrect = false, seed = null } = {}) {
-  const shuffle = (list, key) => (seed === null || includeCorrect ? list : seededShuffle(list, `${seed}:${key}`));
+  const shuffle = (list, key) => (seed === null ? list : seededShuffle(list, `${seed}:${key}`));
   return {
     title: template.title,
     language: template.language,
@@ -76,14 +77,18 @@ function toPlayerQuiz(template, { includeCorrect = false, seed = null } = {}) {
         timeLimitSec: q.timeLimitSec,
         weight: q.weight,
       };
+      const solved = { ...base };
       if (q.type === 'text' && includeCorrect) base.accepted = q.accepted.slice();
       if (q.type === 'number') {
         base.number = { min: q.number.min, max: q.number.max, step: q.number.step, ...(includeCorrect ? { correct: q.number.correct, tolerance: q.number.tolerance } : {}) };
       }
-      if (q.type === 'order') base.items = shuffle(q.items.map((i) => ({ id: i.id, text: i.text })), q.id);
-      if (q.type === 'match') {
-        base.left = q.pairs.map((p) => ({ id: p.id, text: p.left }));
-        base.right = shuffle(q.pairs.map((p) => ({ id: p.id, text: p.right })), q.id);
+      const items = q.type === 'order' ? q.items.map((i) => ({ id: i.id, text: i.text })) : null;
+      const left = q.type === 'match' ? q.pairs.map((p) => ({ id: p.id, text: p.left })) : null;
+      const right = q.type === 'match' ? q.pairs.map((p) => ({ id: p.id, text: p.right })) : null;
+      if (items) base.items = shuffle(items, q.id);
+      if (left) {
+        base.left = left;
+        base.right = shuffle(right, q.id);
       }
       if (q.type === 'fill') {
         base.parts = fillParts(base.text);
@@ -92,6 +97,11 @@ function toPlayerQuiz(template, { includeCorrect = false, seed = null } = {}) {
         for (const b of q.blanks) if (!words.some((w) => w.toLocaleLowerCase() === b.accepted[0].toLocaleLowerCase())) words.push(b.accepted[0]);
         base.bank = q.wordBank ? shuffle(words, q.id) : null;
         if (includeCorrect) base.blanks = q.blanks.map((b) => ({ id: b.id, accepted: b.accepted.slice() }));
+      }
+      if (includeCorrect && scoring.isInputKind(q.type)) {
+        // the solved version, whatever order the question is shown in
+        const flat = { ...base, items: items || undefined, left: left || undefined, right: right || undefined, number: q.number, accepted: q.accepted, blanks: base.blanks };
+        base.detail = scoring.detail(flat, null);
       }
       return base;
     }),

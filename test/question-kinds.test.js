@@ -245,7 +245,7 @@ test('a typed answer is scored, revealed with the accepted answers and counted',
   assert.equal(mine.myFraction, 1);
   assert.equal(mine.myPoints, 10);
   assert.equal(mine.mySelected, 'PARIS');
-  assert.deepEqual(mine.solution, { accepted: ['Paris', 'Ville Lumière'] });
+  assert.deepEqual(mine.detail, { yours: 'PARIS', accepted: ['Paris', 'Ville Lumière'], ok: true });
   assert.equal(mine.stats.top, undefined, 'players do not see what others typed');
   const admin = s.adminState().reveal;
   assert.deepEqual(admin.stats.top.map((x) => x.text).sort(), ['Lyon', 'PARIS']);
@@ -270,9 +270,10 @@ test('the player screen gets shuffled items without solutions; the admin gets th
   assert.equal(intro.data, null, 'nothing but the question during the introduction');
   open(s, clock);
   const q = s.playerState(anna.id).question;
-  const solved = s.adminState().question.data.items.map((i) => i.text);
+  const solved = s.adminState().question.detail.correct;
   assert.deepEqual(solved, ['Mouse', 'Cat', 'Dog', 'Horse']);
   assert.notDeepEqual(q.data.items.map((i) => i.text), solved);
+  assert.deepEqual(s.adminState().question.data.items, q.data.items, 'the big screen shows the same order as the phones');
   assert.equal(JSON.stringify(s.playerState(anna.id)).includes('"correct"'), false);
 });
 
@@ -280,25 +281,30 @@ test('ordering, matching and blanks give partial credit and the reveal shows the
   const { s, clock, anna, ben } = play([orderQ, matchQ, fillQ]);
   s.start();
   open(s, clock);
-  const items = s.adminState().question.data.items.map((i) => i.id);
+  const items = s.questions[s.index].items.map((i) => i.id); // the right order
   s.answer(anna.id, items);
   s.answer(ben.id, [items[1], items[0], items[2], items[3]]);
   assert.equal(s.phase, 'reveal');
   assert.equal(s.playerState(anna.id).reveal.myPoints, 10);
   assert.equal(s.playerState(ben.id).reveal.myPoints, 5);
-  assert.deepEqual(s.playerState(ben.id).reveal.solution.order, ['Mouse', 'Cat', 'Dog', 'Horse']);
+  assert.deepEqual(s.playerState(ben.id).reveal.detail.correct, ['Mouse', 'Cat', 'Dog', 'Horse']);
+  assert.deepEqual(s.playerState(ben.id).reveal.detail.yours, ['Cat', 'Mouse', 'Dog', 'Horse']);
+  assert.deepEqual(s.playerState(ben.id).reveal.detail.ok, [false, false, true, true]);
+  assert.equal(s.adminState().reveal.detail.yours, null, 'the admin sees the solution, not a player');
   s.next();
   open(s, clock);
-  const left = s.adminState().question.data.left.map((l) => l.id);
+  const left = s.questions[s.index].left.map((l) => l.id);
   s.answer(anna.id, { [left[0]]: left[0], [left[1]]: left[1], [left[2]]: left[2] });
   s.answer(ben.id, { [left[0]]: left[0] });
-  assert.deepEqual(s.playerState(anna.id).reveal.solution.pairs, [{ left: 'France', right: 'Paris' }, { left: 'Italy', right: 'Rome' }, { left: 'Spain', right: 'Madrid' }]);
+  assert.deepEqual(s.playerState(anna.id).reveal.detail.rows.map((r) => [r.left, r.correct]), [['France', 'Paris'], ['Italy', 'Rome'], ['Spain', 'Madrid']]);
+  assert.deepEqual(s.playerState(ben.id).reveal.detail.rows.map((r) => r.ok), [true, false, false]);
   assert.equal(s.playerState(ben.id).reveal.myFraction, 1 / 3);
   s.next();
   open(s, clock);
   s.answer(anna.id, ['sky', 'blue']);
   s.answer(ben.id, ['sky', 'green']);
-  assert.deepEqual(s.playerState(anna.id).reveal.solution.blanks, [['sky'], ['blue', 'azure']]);
+  assert.deepEqual(s.playerState(anna.id).reveal.detail.blanks.map((b) => b.accepted), [['sky'], ['blue', 'azure']]);
+  assert.deepEqual(s.playerState(ben.id).reveal.detail.blanks.map((b) => [b.yours, b.ok]), [['sky', true], ['green', false]]);
   assert.equal(s.adminState().reveal.stats.perfect, 1);
   s.next();
   assert.equal(s.phase, 'finished');
@@ -371,9 +377,9 @@ test('the take-home report and the result file describe every kind', () => {
   s.end();
   const report = s.playerReport(anna.id);
   assert.deepEqual(report.questions.map((q) => q.type), ['text', 'number', 'order', 'match', 'fill', 'poll', 'info']);
-  assert.deepEqual(report.questions[0].detail, { yours: 'paris', accepted: ['Paris', 'Ville Lumière'] });
+  assert.deepEqual(report.questions[0].detail, { yours: 'paris', accepted: ['Paris', 'Ville Lumière'], ok: true });
   assert.equal(report.questions[0].points, 10);
-  assert.deepEqual(report.questions[1].detail, { yours: 1971, correct: 1969, tolerance: 2 });
+  assert.deepEqual(report.questions[1].detail, { yours: 1971, correct: 1969, tolerance: 2, ok: true });
   assert.equal(report.questions[2].detail.yours, null, 'not answered');
   assert.deepEqual(report.questions[2].detail.correct, ['Mouse', 'Cat', 'Dog', 'Horse']);
   const benReport = s.playerReport(ben.id).questions[0];

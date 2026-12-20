@@ -359,10 +359,11 @@ class Session extends EventEmitter {
   #questionView(forAdmin) {
     const q = this.currentQuestion;
     if (!q || this.phase === 'lobby' || this.phase === 'finished') return null;
-    const src = forAdmin ? q : this.playerQuiz.questions[this.index]; // players get the version without solutions
+    const shown = this.playerQuiz.questions[this.index]; // shuffled, no solutions: what players see, and what the big screen shows too
+    const src = forAdmin ? q : shown;
     const showContent = this.phase !== 'intro' || forAdmin;
     const data = {};
-    for (const key of ['accepted', 'number', 'items', 'left', 'right', 'parts', 'blankCount', 'bank', 'blanks']) if (src[key] !== undefined) data[key] = src[key];
+    for (const key of ['number', 'items', 'left', 'right', 'parts', 'blankCount', 'bank']) if (shown[key] !== undefined) data[key] = shown[key];
     return {
       index: this.index,
       id: q.id,
@@ -374,17 +375,8 @@ class Session extends EventEmitter {
       weight: q.weight,
       answers: showContent ? src.answers.map((a) => ({ id: a.id, text: a.text, ...(a.image ? { image: a.image } : {}), ...(forAdmin ? { correct: a.correct } : {}) })) : null,
       data: showContent ? data : null,
+      ...(forAdmin ? { detail: this.#reportDetail(q, null) } : {}),
     };
-  }
-
-  // The right answer of a question that is not a choice question, in a form the screens can draw.
-  #solution(q) {
-    if (q.type === 'text') return { accepted: q.accepted };
-    if (q.type === 'number') return { correct: q.number.correct, tolerance: q.number.tolerance };
-    if (q.type === 'order') return { order: q.items.map((i) => i.text) };
-    if (q.type === 'match') return { pairs: q.left.map((l, k) => ({ left: l.text, right: q.right[k].text })) };
-    if (q.type === 'fill') return { blanks: q.blanks.map((b) => b.accepted) };
-    return null;
   }
 
   // Numbers about how everybody answered (the admin also sees the most common typed answers).
@@ -428,7 +420,7 @@ class Session extends EventEmitter {
       answered += 1;
       if (choice) a.selected.forEach((id) => (counts[id] += 1));
     }
-    const view = { correctIds: q.answers.filter((a) => a.correct).map((a) => a.id), counts, answered, solution: this.#solution(q), stats: this.#stats(q, forAdmin) };
+    const view = { correctIds: q.answers.filter((a) => a.correct).map((a) => a.id), counts, answered, detail: this.#reportDetail(q, player ? (player.answers.get(this.index) || {}).selected ?? null : null), stats: this.#stats(q, forAdmin) };
     if (player) {
       const mine = player.answers.get(this.index);
       view.myAnswered = Boolean(mine);
@@ -494,28 +486,8 @@ class Session extends EventEmitter {
     };
   }
 
-  // What a report shows for the kinds of questions that have no list of answers.
   #reportDetail(q, value) {
-    const given = value !== null && value !== undefined;
-    if (q.type === 'text') return { yours: given ? value : null, accepted: q.accepted };
-    if (q.type === 'number') return { yours: given ? value : null, correct: q.number.correct, tolerance: q.number.tolerance };
-    if (q.type === 'order') {
-      const text = (id) => (q.items.find((i) => i.id === id) || {}).text || '';
-      return { yours: given ? value.map(text) : null, correct: q.items.map((i) => i.text) };
-    }
-    if (q.type === 'match') {
-      return {
-        rows: q.left.map((l, k) => {
-          const picked = given ? value[l.id] : null;
-          const pickedItem = picked ? q.right.find((r) => r.id === picked) : null;
-          return { left: l.text, yours: pickedItem ? pickedItem.text : null, correct: q.right[k].text, ok: picked === l.id };
-        }),
-      };
-    }
-    if (q.type === 'fill') {
-      return { blanks: q.blanks.map((b, k) => ({ yours: given && value[k] ? value[k] : null, accepted: b.accepted, ok: given ? scoring.matchesAny(value[k], b.accepted) : false })) };
-    }
-    return null;
+    return scoring.detail(q, value);
   }
 
   adminState() {
