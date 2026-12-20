@@ -72,7 +72,7 @@
   // Switching type keeps the text, picture, time limit and weight. A poll keeps its answers when it turns into multiple choice and back.
   function changeType(q, type) {
     if (q.type === type) return clone(q);
-    const base = { id: q.id, type, text: q.text, image: q.image || null, timeLimitSec: q.timeLimitSec, weight: UNSCORED.includes(type) ? 0 : UNSCORED.includes(q.type) ? LIMITS.weight.default : q.weight };
+    const base = { id: q.id, type, text: q.text, image: q.image || null, ...(q.video ? { video: q.video } : {}), timeLimitSec: q.timeLimitSec, weight: UNSCORED.includes(type) ? 0 : UNSCORED.includes(q.type) ? LIMITS.weight.default : q.weight };
     const fresh = kindDefaults(type);
     if ((q.type === 'mcq' && type === 'poll') || (q.type === 'poll' && type === 'mcq')) fresh.answers = clone(q.answers).map((a) => ({ ...a, correct: type === 'mcq' ? a.correct : false }));
     return { ...base, ...fresh };

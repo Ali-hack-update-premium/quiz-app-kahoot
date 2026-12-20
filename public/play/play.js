@@ -342,6 +342,8 @@
     root.append(h('h2', 'qv-question', q.text));
     const img = QK.imageNode(q, t);
     if (img) root.append(img);
+    const video = QK.videoNode(q, t);
+    if (video) root.append(video);
     root.append(h('p', 'qv-info-note', t('infoWait')));
     return root;
   }
@@ -369,7 +371,8 @@
     submit.hidden = true;
     const questionEl = h('h2', 'qv-question', QK.questionText(q));
     const img = QK.imageNode(q, t);
-    root.append(top, bar, questionEl, ...(img ? [img] : []), hint, answers, submit, status);
+    const video = QK.videoNode(q, t);
+    root.append(top, bar, questionEl, ...(img ? [img] : []), ...(video ? [video] : []), hint, answers, submit, status);
 
     if (!q.answers) return root; // intro: only the question
 

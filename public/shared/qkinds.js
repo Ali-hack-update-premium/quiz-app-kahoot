@@ -28,6 +28,32 @@
     return img;
   };
 
+  // The question video. The screens are redrawn on every update from the server, so the same <video> element is
+  // handed out again for the same file: it keeps its place and keeps playing instead of restarting.
+  // autoplay: start by itself (muted when the browser demands it); controls stay available either way.
+  let videoCache = null;
+  const videoNode = (q, t, { autoplay = true } = {}) => {
+    if (!q.video) return null;
+    if (videoCache && videoCache.src === q.video) {
+      const v = videoCache.el;
+      if (!v.paused) setTimeout(() => { if (v.isConnected && v.paused && !v.ended) v.play().catch(() => {}); }, 0); // moving it pauses it
+      return v;
+    }
+    if (videoCache) videoCache.el.pause();
+    const v = h('video', 'qv-video');
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.setAttribute('aria-label', t('videoOf'));
+    v.src = q.video;
+    if (autoplay) {
+      v.muted = true; // phones and browsers only start silent videos by themselves; the sound is one tap away
+      v.autoplay = true;
+    }
+    videoCache = { src: q.video, el: v };
+    return v;
+  };
+
   // The label inside an answer button: an optional picture and the text.
   function labelNode(a, isTf, t) {
     const label = h('span', 'qv-label');
@@ -343,5 +369,5 @@
     return box;
   }
 
-  window.QKinds = { isInput, dataOf, imageNode, labelNode, questionText, build, solution, detailOf };
+  window.QKinds = { isInput, dataOf, imageNode, videoNode, labelNode, questionText, build, solution, detailOf };
 })();

@@ -3,7 +3,7 @@
 // (the admin preview and the admin screen ask for them, players never get them).
 //
 // Shape of a question (all texts plain):
-//   common   id, type, text, image (url or null), multiple, timeLimitSec, weight, answers
+//   common   id, type, text, image (url or null), video (url or null), multiple, timeLimitSec, weight, answers
 //   choice   mcq / tf / poll: answers [{id, text, image?, correct?}]
 //   text     accepted (solution only)
 //   number   number {min, max, step, correct?, tolerance?}
@@ -67,6 +67,7 @@ function toPlayerQuiz(template, { includeCorrect = false, seed = null } = {}) {
         type: q.type,
         text: toPlainText(q.text),
         image: imageUrl(q.image),
+        video: imageUrl(q.video), // same folder as the pictures
         multiple: q.type === 'mcq' && q.answers.filter((a) => a.correct).length > 1, // "select all that apply"
         answers: (q.answers || []).map((a) => ({
           id: a.id,

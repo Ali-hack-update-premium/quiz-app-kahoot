@@ -167,4 +167,5 @@
 .qv-chips li { padding: 0.5rem 1rem; font-size: 1.15rem; font-weight: 700; background: var(--card); border: 2px solid var(--border); border-radius: 999px; overflow-wrap: anywhere; }
 .qv-two-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .qv-answer .qv-count-badge { flex: none; min-width: 2.2em; text-align: center; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--card); color: var(--text); text-shadow: none; }
+.qv-video { display: block; width: 100%; max-width: 48rem; max-height: min(22rem, 34vh); margin: 0 auto; border-radius: calc(var(--radius) * 0.6); background: var(--text); border: 1px solid var(--border); }
 .qv-picture:empty { display: none; }

@@ -117,6 +117,8 @@
     root.append(el('h2', { class: 'qv-question' }, QK.questionText(q)));
     const img = QK.imageNode(q, t);
     if (img) root.append(img);
+    const video = QK.videoNode(q, t);
+    if (video) root.append(video);
     const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
     if (hintKey && !info && state.phase !== 'reveal') root.append(el('p', { class: 'qv-hint' }, t(hintKey)));
     if (info || state.phase === 'intro') return root;

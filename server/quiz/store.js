@@ -126,6 +126,7 @@ function backgroundsInUse() {
     if (t.background) used.add(t.background);
     for (const q of Array.isArray(t.questions) ? t.questions : []) {
       if (q && q.image) used.add(q.image);
+      if (q && q.video) used.add(q.video);
       for (const a of Array.isArray(q && q.answers) ? q.answers : []) if (a && a.image) used.add(a.image);
     }
   }

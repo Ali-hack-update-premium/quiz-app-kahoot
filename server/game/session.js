@@ -375,6 +375,7 @@ class Session extends EventEmitter {
       type: q.type,
       text: q.text,
       image: q.image,
+      video: q.video,
       multiple: q.multiple,
       timeLimitSec: q.timeLimitSec,
       weight: q.weight,

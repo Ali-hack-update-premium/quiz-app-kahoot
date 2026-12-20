@@ -16,6 +16,7 @@ function picturesOf(template) {
   if (template.background) out.add(template.background);
   for (const q of Array.isArray(template.questions) ? template.questions : []) {
     if (q && q.image) out.add(q.image);
+    if (q && q.video) out.add(q.video);
     for (const a of Array.isArray(q && q.answers) ? q.answers : []) if (a && a.image) out.add(a.image);
   }
   return out;

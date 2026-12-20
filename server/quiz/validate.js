@@ -25,6 +25,7 @@ const UNSCORED_TYPES = ['poll', 'info']; // weight is always 0: they do not coun
 const BLANK_RE = /\[\[(\d{1,2})\]\]/g;
 // Background files are created by our own upload route, which names them like this.
 const BACKGROUND_RE = /^[a-f0-9]{24}\.(?:jpg|png|webp)$/;
+const VIDEO_RE = /^[a-f0-9]{24}\.(?:mp4|webm)$/; // question videos live next to the pictures
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const TF_IDS = ['true', 'false'];
 
@@ -77,6 +78,13 @@ function idsFor(list, count) {
 function checkImage(file, backgroundExists) {
   if (typeof file !== 'string' || !BACKGROUND_RE.test(file)) return 'the picture is not valid. Upload it again.';
   if (backgroundExists && !backgroundExists(file)) return 'the picture file was not found. Upload it again.';
+  return null;
+}
+
+// null when the video is fine, otherwise a sentence for the admin.
+function checkVideo(file, backgroundExists) {
+  if (typeof file !== 'string' || !VIDEO_RE.test(file)) return 'the video is not valid. Upload it again.';
+  if (backgroundExists && !backgroundExists(file)) return 'the video file was not found. Upload it again.';
   return null;
 }
 
@@ -140,6 +148,13 @@ function validateTemplate(input, { backgroundExists } = {}) {
         const imageError = checkImage(q.image, backgroundExists);
         if (imageError) add(`${where}.image`, `Question ${n}: ${imageError}`, n);
         else image = q.image;
+      }
+
+      let video = null;
+      if (q.video !== undefined && q.video !== null && q.video !== '') {
+        const videoError = checkVideo(q.video, backgroundExists);
+        if (videoError) add(`${where}.video`, `Question ${n}: ${videoError}`, n);
+        else video = q.video;
       }
 
       let answers = [];
@@ -242,7 +257,7 @@ function validateTemplate(input, { backgroundExists } = {}) {
         }
       }
 
-      questions.push({ id, type, text, image, answers, ...extra, timeLimitSec, weight });
+      questions.push({ id, type, text, image, ...(video ? { video } : {}), answers, ...extra, timeLimitSec, weight });
     });
   }
 
@@ -276,4 +291,4 @@ function assertValidTemplate(input, options) {
   return template;
 }
 
-module.exports = { validateTemplate, assertValidTemplate, LANGUAGES, LIMITS, BACKGROUND_RE, TYPES, CHOICE_TYPES, UNSCORED_TYPES, BLANK_RE, cleanPlain };
+module.exports = { validateTemplate, assertValidTemplate, LANGUAGES, LIMITS, BACKGROUND_RE, VIDEO_RE, TYPES, CHOICE_TYPES, UNSCORED_TYPES, BLANK_RE, cleanPlain };

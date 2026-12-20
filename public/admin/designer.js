@@ -8,6 +8,7 @@
   const enc = encodeURIComponent;
   const $ = (id) => document.getElementById(id);
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 
   const QUESTION_TOOLBAR = [['bold', 'italic', 'underline', 'strike'], [{ list: 'ordered' }, { list: 'bullet' }], [{ color: [] }, { background: [] }], [{ direction: 'rtl' }, { align: [] }], ['clean']];
   const ANSWER_TOOLBAR = [['bold', 'italic', 'underline'], [{ direction: 'rtl' }], ['clean']];
@@ -179,6 +180,45 @@
       showErrors([err.message]);
       return undefined;
     }
+  }
+
+  async function uploadVideo(file) {
+    if (!/^video\/(mp4|webm)$/.test(file.type)) return void showErrors(['Choose an MP4 or WebM video.']);
+    if (file.size > MAX_VIDEO_BYTES) return void showErrors(['The video is too large. The maximum size is 40 MB.']);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const result = await api('POST', '/api/admin/videos', form);
+      clearErrors();
+      return result.file;
+    } catch (err) {
+      showErrors([err.message]);
+      return undefined;
+    }
+  }
+
+  // Like pictureField, for the question video: a small player, Add / Change / Remove buttons.
+  function videoField(file, onSet) {
+    const input = el('input', { type: 'file', accept: 'video/mp4,video/webm', hidden: true });
+    const status = el('span', { class: 'muted', role: 'status' });
+    input.addEventListener('change', async () => {
+      const chosen = input.files[0];
+      input.value = '';
+      if (!chosen) return;
+      status.textContent = 'Uploading…';
+      const name = await uploadVideo(chosen);
+      status.textContent = '';
+      if (name) onSet(name);
+    });
+    return el(
+      'div',
+      { class: 'picture-field video-field' },
+      file ? el('video', { class: 'video-thumb', src: `/backgrounds/${file}`, controls: true, preload: 'metadata', muted: true }) : null,
+      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? 'Change video' : '+ video for the question (MP4 or WebM, up to 40 MB)'),
+      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': 'Remove video', onclick: () => onSet(null) }, '✕') : null,
+      status,
+      input
+    );
   }
 
   // A small picture with Add / Change / Remove buttons. onSet gets the new file name, or null for "no picture".
@@ -447,6 +487,7 @@
       ),
       el('div', {}, el('span', { class: 'field-label' }, q.type === 'info' ? 'Text' : 'Question'), textHost, insertBlank),
       pictureField('picture for the question', q.image || null, (file) => { quiz.questions[i].image = file; markDirty(); renderQuestions(); }),
+      videoField(q.video || null, (file) => { if (file) quiz.questions[i].video = file; else delete quiz.questions[i].video; markDirty(); renderQuestions(); }),
       answersSection(q, i)
     );
   }

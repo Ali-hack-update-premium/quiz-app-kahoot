@@ -11,6 +11,7 @@ const { localOnly, isLocalRequest, lanAddress, buildPublicBaseUrl } = require('.
 const { createBrandingStore } = require('./branding');
 const templatesRouter = require('./routes/templates');
 const backgroundsRouter = require('./routes/backgrounds');
+const videosRouter = require('./routes/videos');
 const { pruneOrphans } = require('./quiz/backgrounds');
 const { SessionManager } = require('./game/manager');
 const { attachSockets } = require('./game/sockets');
@@ -86,6 +87,7 @@ app.use('/api/feedback', createFeedbackRouter({ manager }));
 app.use('/api/report', createReportRouter({ branding, logError }));
 app.use('/api/admin/logs', adminGate, requireAdmin, createLogsRouter());
 app.use('/api/admin/backgrounds', adminGate, requireAdmin, backgroundsRouter);
+app.use('/api/admin/videos', adminGate, requireAdmin, videosRouter);
 
 // --- Rich text editor library, served from this machine so the designer works without internet
 app.use('/admin/vendor/quill', adminGate, requireAdmin, express.static(path.join(__dirname, '..', 'node_modules', 'quill', 'dist')));

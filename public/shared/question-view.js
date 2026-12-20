@@ -140,7 +140,7 @@
       timer.textContent = t('seconds', { n: q.timeLimitSec });
       fill.style.width = '100%';
       question.textContent = QK.questionText(q);
-      picture.replaceChildren(...[QK.imageNode(q, t)].filter(Boolean));
+      picture.replaceChildren(...[QK.imageNode(q, t), QK.videoNode(q, t, { autoplay: false })].filter(Boolean));
       const hintKey = q.multiple ? 'selectAll' : HINTS[q.type];
       hint.textContent = hintKey ? t(hintKey) : '';
       hint.hidden = !hintKey;
