@@ -277,6 +277,15 @@ The script starts the tunnel, reads the public address it gets, starts the app w
 
 With a quick tunnel the address changes every time you start it, so the QR code always matches the current run.
 
+**"This site can't be reached" / `DNS_PROBE_FINISHED_NXDOMAIN` on a `trycloudflare.com` address.** NXDOMAIN means the address does not exist (yet). The usual causes:
+
+1. *Opened too early.* A quick tunnel prints its address before it is published on the internet. The script now waits until the tunnel is connected and the app answers through the address (`/healthz`) before it prints "Players can join". Do not open the link before that line appears. If a computer or router asked too early, it remembers "does not exist" for a few minutes: wait, or run `ipconfig /flushdns` on Windows.
+2. *Old address.* The address is new on every start. A QR code, link or browser tab from an earlier run points to a tunnel that no longer exists. Use the current link only, and open a new session (or reload the admin page) after restarting.
+3. *The tunnel is not running.* If the window with `npm run public` was closed or the computer went to sleep, the address stops working. Start it again.
+4. *The network blocks it.* Some school, company or filtered DNS (Pi-hole, "family" DNS) refuse `trycloudflare.com`. Try mobile data, or set the device's DNS to 1.1.1.1. A named tunnel on your own domain avoids this.
+
+If the script prints "not reachable yet", it also says whether the internet already knows the address (then only this computer's DNS is behind) or not (give it a minute, or restart).
+
 ### Stable address: Cloudflare named tunnel (needs a free account and a domain)
 
 Create the tunnel once:

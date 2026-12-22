@@ -51,6 +51,12 @@ test('a tunnel that hides the visitor address is treated as the internet', async
   assert.equal((await get('/admin/login.html', { 'CF-Ray': 'abc123' })).status, 404);
 });
 
+test('the health check used by npm run public is open to internet visitors', async () => {
+  const res = await fetch(`${base}/healthz`, { headers: INTERNET });
+  assert.equal(res.status, 200);
+  assert.equal((await res.text()).trim(), 'ok');
+});
+
 test('public endpoints stay open to internet visitors', async () => {
   const res = await fetch(`${base}/api/client-error`, {
     method: 'POST',

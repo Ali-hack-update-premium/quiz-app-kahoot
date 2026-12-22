@@ -104,6 +104,8 @@ app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play')));
 app.use('/preview', adminGate, requireAdmin, express.static(path.join(__dirname, '..', 'public', 'preview')));
 
 app.get('/', (req, res) => res.redirect('/admin/'));
+// Tiny public check used by "npm run public" to see that the tunnel address works from outside.
+app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 
 // Client-side error reports (players and admin pages) go to the same error log.
 app.post('/api/client-error', express.json({ limit: '10kb' }), (req, res) => {

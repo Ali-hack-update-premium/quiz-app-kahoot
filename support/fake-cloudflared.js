@@ -13,6 +13,8 @@ if (mode === 'quick') {
     console.error('INF |  https://Fake-Test-Tunnel.trycloudflare.com                  |');
     console.error('INF +--------------------------------------------------------------+');
   }, 50);
+  // like the real thing, the connection is registered a little AFTER the address is printed
+  setTimeout(() => console.error('INF Registered tunnel connection connIndex=0 location=fra01'), 400);
 }
 if (mode === 'named') {
   setTimeout(() => console.error('INF Registered tunnel connection connIndex=0 location=fra01'), 50);

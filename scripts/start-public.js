@@ -4,6 +4,7 @@
 //   Quick tunnel (default): free, no setup, but the address changes every time.
 //   Named tunnel: set "tunnelName" and "publicBaseUrl" in config.json for a fixed address.
 const path = require('path');
+const dns = require('dns');
 const { spawn } = require('child_process');
 
 const DOWNLOAD_URL = 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/';
@@ -12,6 +13,51 @@ const QUICK_URL = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/i;
 function extractTunnelUrl(text) {
   const m = QUICK_URL.exec(String(text || ''));
   return m ? m[0].toLowerCase() : null;
+}
+
+// A quick tunnel prints its address as soon as it is ASKED for, but the address only exists on the internet once the
+// connection is registered (and its DNS record is published a moment later). Opening it earlier gives
+// DNS_PROBE_FINISHED_NXDOMAIN, and the computer or router then remembers that "no" for a while. So we wait for both.
+function quickReady(output) {
+  const url = extractTunnelUrl(output);
+  return url && /registered tunnel connection/i.test(String(output)) ? url : null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PUBLIC_DNS = ['1.1.1.1', '8.8.8.8'];
+
+async function publicDnsHasAddress(host) {
+  try {
+    const resolver = new dns.promises.Resolver();
+    resolver.setServers(PUBLIC_DNS);
+    return (await resolver.resolve4(host)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function answersOk(url, fetchFn) {
+  try {
+    const res = await fetchFn(`${url}/healthz`, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
+    return res.status === 200 && (await res.text()).trim() === 'ok';
+  } catch {
+    return false;
+  }
+}
+
+// Polls the public address until the app answers through it. Returns
+//   { status: 'ok' }            players can join
+//   { status: 'local-dns' }     the internet knows the address, but THIS computer's DNS has not caught up yet
+//   { status: 'not-published' } the address is not published yet (give it a minute)
+async function waitUntilReachable(url, { fetchFn = fetch, publicDns = publicDnsHasAddress, wait = sleep, timeoutMs = 90000, intervalMs = 2000, onTick = () => {} } = {}) {
+  const host = new URL(url).hostname;
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    if (await answersOk(url, fetchFn)) return { status: 'ok' };
+    if (Date.now() >= end) return { status: (await publicDns(host)) ? 'local-dns' : 'not-published' };
+    onTick();
+    await wait(intervalMs);
+  }
 }
 
 const tail = (s, n = 1500) => (s.length > n ? s.slice(-n) : s);
@@ -131,7 +177,7 @@ async function main() {
     tunnel = {
       command: bin,
       args: ['tunnel', '--no-autoupdate', '--url', `http://localhost:${config.port}`],
-      ready: extractTunnelUrl,
+      ready: quickReady,
     };
   }
 
@@ -145,8 +191,20 @@ async function main() {
     onExit: (code) => process.exit(code),
   });
 
+  if (!config.tunnelName) {
+    process.stdout.write('Waiting for the public address to go live');
+    const check = await waitUntilReachable(run.url, { onTick: () => process.stdout.write('.') });
+    console.log(check.status === 'ok' ? ' ready.' : ' not reachable yet.');
+    if (check.status === 'local-dns') {
+      console.log('\n  The address is live on the internet, but this computer\'s DNS has not picked it up yet.');
+      console.log('  Players on other networks can already use it. On this computer run:  ipconfig /flushdns  (Windows)');
+    } else if (check.status === 'not-published') {
+      console.log('\n  The address is not published yet. Wait a minute and reload it. If it still fails, stop (Ctrl+C) and run npm run public again.');
+    }
+  }
   console.log('\n==============================================================');
   console.log(`  Players can join from anywhere:  ${run.url}`);
+  if (!config.tunnelName) console.log('  This address is NEW every time you start: old QR codes and links stop working.');
   console.log(`  Admin (this computer only):      http://localhost:${config.port}/admin/`);
   console.log('  Press Ctrl+C to stop the app and the tunnel.');
   console.log('==============================================================\n');
@@ -162,4 +220,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { extractTunnelUrl, startTunnel, startPublic };
+module.exports = { extractTunnelUrl, quickReady, waitUntilReachable, startTunnel, startPublic };

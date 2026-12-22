@@ -3,7 +3,7 @@ const net = require('net');
 const path = require('path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { extractTunnelUrl, startTunnel, startPublic } = require('../scripts/start-public');
+const { extractTunnelUrl, quickReady, waitUntilReachable, startTunnel, startPublic } = require('../scripts/start-public');
 
 const FAKE = path.join(__dirname, '..', 'support', 'fake-cloudflared.js');
 const APP = path.join(__dirname, '..', 'server', 'index.js');
@@ -12,7 +12,7 @@ const fakeTunnel = (mode, extra = {}) => ({
   command: process.execPath,
   args: [FAKE, 'tunnel'],
   env: { FAKE_MODE: mode },
-  ready: extractTunnelUrl,
+  ready: quickReady,
   timeoutMs: 5000,
   ...extra,
 });
@@ -121,4 +121,47 @@ test('if the app stops, the tunnel is shut down too', async () => {
   const code = await run.exited;
   assert.equal(code, 3);
   assert.notEqual(run.tunnelProcess.exitCode ?? run.tunnelProcess.signalCode, null);
+});
+
+// The cause of DNS_PROBE_FINISHED_NXDOMAIN: the address is printed before it exists on the internet.
+const BOX = 'INF |  https://Some-Words-123.trycloudflare.com  |';
+
+test('quick mode is not ready when the address is printed, only once the connection is registered', () => {
+  assert.equal(quickReady(BOX), null);
+  assert.equal(quickReady('INF Registered tunnel connection connIndex=0'), null, 'no address yet');
+  assert.equal(quickReady(`${BOX}\nINF Registered tunnel connection connIndex=0 location=fra01`), 'https://some-words-123.trycloudflare.com');
+  assert.equal(quickReady(''), null);
+});
+
+test('quick mode waits for the registration before the app is started', async () => {
+  const t0 = Date.now();
+  const { child, url } = await startTunnel(fakeTunnel('quick'));
+  child.kill();
+  assert.equal(url, 'https://fake-test-tunnel.trycloudflare.com');
+  assert.ok(Date.now() - t0 >= 350, 'did not return at the first line');
+});
+
+const reply = (status, body) => async () => ({ status, text: async () => body });
+
+test('waitUntilReachable: keeps trying while the address does not exist yet, then succeeds', async () => {
+  let calls = 0;
+  const fetchFn = async () => {
+    if (++calls < 4) throw new Error('getaddrinfo ENOTFOUND');
+    return { status: 200, text: async () => 'ok\n' };
+  };
+  const r = await waitUntilReachable('https://a.trycloudflare.com', { fetchFn, wait: async () => {}, timeoutMs: 60000 });
+  assert.deepEqual(r, { status: 'ok' });
+  assert.equal(calls, 4);
+});
+
+test('waitUntilReachable: an error page from the edge is not "ready"', async () => {
+  const r = await waitUntilReachable('https://a.trycloudflare.com', { fetchFn: reply(502, 'Bad gateway'), publicDns: async () => false, wait: async () => {}, timeoutMs: 0 });
+  assert.deepEqual(r, { status: 'not-published' });
+});
+
+test('waitUntilReachable: tells apart "not published" from "only this computer cannot see it yet"', async () => {
+  const fail = async () => { throw new Error('ENOTFOUND'); };
+  const base = { fetchFn: fail, wait: async () => {}, timeoutMs: 0 };
+  assert.deepEqual(await waitUntilReachable('https://a.trycloudflare.com', { ...base, publicDns: async (h) => h === 'a.trycloudflare.com' }), { status: 'local-dns' });
+  assert.deepEqual(await waitUntilReachable('https://a.trycloudflare.com', { ...base, publicDns: async () => false }), { status: 'not-published' });
 });
