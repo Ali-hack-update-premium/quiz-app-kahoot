@@ -78,7 +78,7 @@
     $('pv-title').textContent = quiz.title;
     document.documentElement.lang = 'en';
     // The quiz's own background, or the default one from the theme.
-    if (quiz.background) $('stage').style.setProperty('--quiz-background', `url("${quiz.background}")`);
+    if (quiz.background) $('stage').style.setProperty('--quiz-background', `url("${window.QUIZ_WORKER || ''}${quiz.background}")`);
     if (quiz.questions.length === 0) return message(window.I18n.t(quiz.language, 'noQuestions'));
     show(0);
   }

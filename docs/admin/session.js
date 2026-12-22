@@ -232,7 +232,7 @@
   // The quiz background (or the default one from branding.json) shows behind the page, like on the players' phones.
   function setBackground(url) {
     const ok = typeof url === 'string' && /^\/backgrounds\/[0-9a-f]{24}\.(?:jpg|png|webp)$/.test(url);
-    if (ok) $('bg').style.setProperty('--quiz-background', `url("${url}")`);
+    if (ok) $('bg').style.setProperty('--quiz-background', `url("${window.QUIZ_WORKER || ''}${url}")`);
     else $('bg').style.removeProperty('--quiz-background');
   }
 

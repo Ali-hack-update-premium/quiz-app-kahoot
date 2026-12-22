@@ -208,6 +208,7 @@
   }
 
   window.io = function (ns) {
-    return ns === '/admin' ? adminSocket() : playSocket();
+    // the build puts the site's base path in front of the name: '/admin' becomes '/quiz-app/admin'
+    return /\/admin$/.test(ns) ? adminSocket() : playSocket();
   };
 })();

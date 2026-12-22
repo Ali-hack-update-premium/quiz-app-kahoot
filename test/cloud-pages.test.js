@@ -54,8 +54,9 @@ before(async () => {
   sb = fake.create({ key: 'sb_secret_test' });
   const port = await sb.start();
   const out = path.join(dir, 'worker.js');
-  await build({ outfile: out, settings: { SUPABASE_URL: typeof port === 'string' ? port : `http://127.0.0.1:${port.port || port}`, SUPABASE_KEY: 'sb_secret_test', ADMIN_PASSWORD: 'pw' } });
-  mf = new Miniflare({ name: 'w', modules: true, script: fs.readFileSync(out, 'utf8'), compatibilityDate: '2024-09-01' });
+  const workerPort = await new Promise((resolve) => { const probe = http.createServer().listen(0, '127.0.0.1', () => { const { port: free } = probe.address(); probe.close(() => resolve(free)); }); });
+  await build({ outfile: out, settings: { SUPABASE_URL: typeof port === 'string' ? port : `http://127.0.0.1:${port.port || port}`, SUPABASE_KEY: 'sb_secret_test', ADMIN_PASSWORD: 'pw', WORKER_URL: `http://127.0.0.1:${workerPort}` } });
+  mf = new Miniflare({ host: '127.0.0.1', port: workerPort, name: 'w', modules: true, script: fs.readFileSync(out, 'utf8'), compatibilityDate: '2024-09-01' });
   workerUrl = String(await mf.ready).replace(/\/+$/, '');
   execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-pages.js')], { env: { ...process.env, PAGES_OUT: path.join(dir, 'site'), PAGES_BASE: BASE, WORKER_URL: workerUrl, POLL_MS: '600' }, stdio: 'pipe' });
   site = await serve(path.join(dir, 'site'));
@@ -99,7 +100,51 @@ test('the admin logs in on the Pages site and sees the quizzes and a QR code', {
   await page.waitForSelector('img.qr', { timeout: 8000 });
   await page.waitForFunction(() => { const i = document.querySelector('img.qr'); return i && i.complete && i.naturalWidth > 0; }, { timeout: 8000 });
   assert.match(await page.$eval('img.qr', (i) => i.src), new RegExp(`^${workerUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/api/admin/sessions/${created.data.code}/qr.svg`));
+  await page.close(); // an open page would ask once more for the closed session
   await api(`/api/admin/sessions/${created.data.code}`, { method: 'DELETE' });
+  assert.deepEqual(problems, []);
+});
+
+// The page keeps itself up to date: nobody presses reload.
+test('the live session page follows the quiz: joining, countdown, answers, background', { skip }, async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const form = new FormData();
+  form.append('file', new Blob([png], { type: 'image/png' }), 'a.png');
+  const up = await (await fetch(`${workerUrl}/api/admin/backgrounds`, { method: 'POST', body: form, headers: { Authorization: `Bearer ${token}` } })).json();
+  assert.equal((await api('/api/admin/templates', { method: 'POST', body: { ...quiz, title: 'Live Quiz', background: up.file } })).status, 201);
+  const { data } = await api('/api/admin/sessions', { method: 'POST', body: { quiz: 'Live Quiz' } });
+  const page = await newPage('live', { width: 1280, height: 900 });
+  await page.goto(`${siteUrl}/admin/login.html`);
+  await page.type('input[type=password]', 'pw');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /Live Quiz/.test(document.body.innerText), { timeout: 10000 });
+  await page.goto(`${siteUrl}/admin/session.html?code=${data.code}`);
+  await page.waitForSelector('img.qr', { timeout: 8000 });
+  const shows = (id, re) => page.waitForFunction((i, r) => new RegExp(r).test(document.getElementById(i).textContent), { timeout: 8000 }, id, re);
+  assert.match(await page.$eval('#bg', (b) => b.style.getPropertyValue('--quiz-background')), new RegExp(`/backgrounds/${up.file}`));
+
+  const phone = await newPage('phone');
+  await phone.goto(`${siteUrl}/play/?s=${data.code}`);
+  await phone.waitForSelector('form.join-card input');
+  assert.match(await phone.evaluate(() => document.documentElement.outerHTML), new RegExp(`/backgrounds/${up.file}`));
+  await phone.type('form.join-card input', 'Zed');
+  await phone.click('form.join-card button[type=submit]');
+  await shows('players', 'Zed');
+  await page.click('#btn-main');
+  await shows('phase-badge', 'Players are answering');
+  const seconds = () => page.$eval('#timer-fact', (e) => parseInt(e.textContent, 10));
+  const first = await seconds();
+  await sleep(2200);
+  assert.ok((await seconds()) < first, 'the countdown runs');
+  await phone.waitForSelector('.qv-answer[data-id="a"]:not(:disabled)');
+  await phone.click('.qv-answer[data-id="a"]');
+  await shows('answered-fact', '^1 of 1');
+  await shows('phase-badge', 'revealed');
+
+  await page.goto(`${siteUrl}/admin/sessions.html`);
+  await page.waitForFunction((c) => document.body.innerText.includes(c), { timeout: 8000 }, data.code); // the list of open sessions
+  await api(`/api/admin/sessions/${data.code}`, { method: 'DELETE' });
+  await page.waitForFunction((c) => !document.body.innerText.includes(c), { timeout: 8000 }, data.code);
   assert.deepEqual(problems, []);
 });
 
