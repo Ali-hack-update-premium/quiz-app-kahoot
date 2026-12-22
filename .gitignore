@@ -4,3 +4,4 @@ data/sessions/*
 data/backgrounds/*
 .env
 config.json
+data/*
