@@ -176,7 +176,9 @@ async function main() {
     console.log('Starting a free Cloudflare quick tunnel...');
     tunnel = {
       command: bin,
-      args: ['tunnel', '--no-autoupdate', '--url', `http://localhost:${config.port}`],
+      // 127.0.0.1, not "localhost": on Windows localhost can mean IPv6 (::1) first, where the app is not listening (502).
+      // http2 over TCP 443 passes more routers and firewalls than the default QUIC (UDP).
+      args: ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://127.0.0.1:${config.port}`],
       ready: quickReady,
     };
   }
