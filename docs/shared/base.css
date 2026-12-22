@@ -1,0 +1,69 @@
+/* Shared building blocks for every page. All colors, fonts and the corner radius come from
+   /theme.css, which is generated from branding.json. Do not hard-code colors in pages. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+html[dir="rtl"] body, :lang(ar) body { font-family: var(--font-arabic), var(--font-latin); }
+
+h1, h2, h3 { line-height: 1.25; }
+.muted { color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+}
+
+.brand-logo { height: 56px; width: auto; justify-self: center; }
+.brand-logo.small { height: 36px; }
+
+label.field { display: grid; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+
+input, select, textarea {
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: calc(var(--radius) * 0.7);
+}
+select { color-scheme: light dark; }
+select option { background: var(--card); color: var(--text); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+.btn {
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 0;
+  border-radius: calc(var(--radius) * 0.7);
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.btn:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--gold); }
+.btn.secondary { color: var(--text); background: transparent; border: 1px solid var(--muted); font-weight: 400; padding: 8px 14px; }
+
+.error { color: var(--error); font-size: 0.9rem; min-height: 1.2em; margin: 0; text-align: center; }
+.success { color: var(--success); }
+
+/* Pages that show a quiz background (player pages) use this wrapper. */
+.with-background {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image: var(--quiz-background, var(--default-background));
+  background-size: cover;
+  background-position: center;
+}
+.with-background > .shade { min-height: 100vh; background: var(--overlay); }

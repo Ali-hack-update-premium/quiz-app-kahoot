@@ -63,6 +63,11 @@ async function route(request, url) {
     return json({ ok: true, token: await auth.issueToken() });
   }
   if (path === '/api/admin/logout' && method === 'POST') return json({ ok: true });
+  // The QR code only holds the public join link, and an <img> tag cannot send the admin token.
+  if ((m = path.match(/^\/api\/admin\/sessions\/([^/]+)\/qr\.svg$/)) && method === 'GET') {
+    const svg = await QRCode.toString(joinUrlOf(m[1].toUpperCase()), { type: 'svg', margin: 2, errorCorrectionLevel: 'M' });
+    return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', ...CORS } });
+  }
 
   if ((m = path.match(/^\/api\/session\/([^/]+)$/)) && method === 'GET') {
     try {
@@ -185,10 +190,6 @@ async function adminRoutes(request, url, path, method) {
     return json({ sessions: await game.history(limit, offset) });
   }
   if ((m = rest.match(/^\/sessions\/history\/([^/]+)$/)) && method === 'GET') return json(await game.readResult(decodeURIComponent(m[1])));
-  if ((m = rest.match(/^\/sessions\/([^/]+)\/qr\.svg$/)) && method === 'GET') {
-    const svg = await QRCode.toString(joinUrlOf(m[1].toUpperCase()), { type: 'svg', margin: 2, errorCorrectionLevel: 'M' });
-    return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', ...CORS } });
-  }
   if ((m = rest.match(/^\/sessions\/([^/]+)\/(start|next|previous|end)$/)) && method === 'POST') return json(await game.adminAction(m[1], m[2], joinUrlOf));
   if ((m = rest.match(/^\/sessions\/([^/]+)$/))) {
     if (method === 'GET') return json(await game.adminView(m[1], joinUrlOf));
@@ -211,7 +212,12 @@ async function logPage(table, { limit, offset, q }, searchCols, shape, key) {
   return { total, [key]: rows.map(shape) };
 }
 
+let assetBaseSet = false;
 async function handle(request) {
+  if (!assetBaseSet) {
+    require('../../server/quiz/playerView').setAssetBase(String(settings().WORKER_URL || '').replace(/\/+$/, '')); // pictures are loaded from the Worker, the page lives elsewhere
+    assetBaseSet = true;
+  }
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   try {
     return await route(request, new URL(request.url));

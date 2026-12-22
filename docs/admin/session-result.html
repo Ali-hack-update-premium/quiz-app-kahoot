@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session results</title>
+  <link rel="stylesheet" href="/quiz-app/theme.css">
+  <link rel="stylesheet" href="/quiz-app/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
+  <script src="/quiz-app/shared/cloud.js"></script>
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="toolbar">
+      <div><h2 id="title">Session results</h2><div class="muted" id="subtitle"></div></div>
+      <div class="row-actions">
+        <a class="btn secondary" href="/quiz-app/admin/sessions.html">◀ All sessions</a>
+        <a class="btn secondary" id="download" download hidden>Download file (.txt)</a>
+      </div>
+    </div>
+    <div class="card" id="ranking-card" hidden>
+      <h3>Final ranking</h3>
+      <table class="list"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Score</th></tr></thead><tbody id="ranking"></tbody></table>
+    </div>
+    <div class="card" id="questions-card" hidden>
+      <h3>Questions</h3>
+      <table class="list"><thead><tr><th>#</th><th>Kind</th><th>Question</th><th>Answered</th><th>Fully correct</th></tr></thead><tbody id="questions"></tbody></table>
+    </div>
+    <div class="card" id="left-card" hidden>
+      <h3>Players who left</h3>
+      <p class="muted" id="left"></p>
+    </div>
+  </main>
+  <script src="/quiz-app/shared/brand.js"></script>
+  <script src="/quiz-app/shared/datetime.js"></script>
+  <script src="/quiz-app/admin/admin.js"></script>
+  <script src="/quiz-app/admin/session-result.js"></script>
+</body>
+</html>

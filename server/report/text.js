@@ -16,9 +16,16 @@ const FILES = {
   arB: 'noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff',
 };
 
+// Where the font files come from. On the server: the @fontsource folder. In the browser (cloud version) the page loads
+// the files first and hands them over with setFontSource({ data: { lat: Uint8Array, ... } }).
+let source = { data: null };
+function setFontSource(s) {
+  source = s;
+  for (const k of Object.keys(opened)) delete opened[k];
+}
 const opened = {};
 function coverage(name) {
-  if (!opened[name]) opened[name] = fontkit.openSync(path.join(FONT_DIR, FILES[name]));
+  if (!opened[name]) opened[name] = source.data ? fontkit.create(source.data[name]) : fontkit.openSync(path.join(FONT_DIR, FILES[name]));
   return opened[name];
 }
 
@@ -26,7 +33,7 @@ const isArabicScript = (cp) => (cp >= 0x600 && cp <= 0x6ff) || (cp >= 0x750 && c
 const isArabicDigit = (cp) => (cp >= 0x660 && cp <= 0x669) || (cp >= 0x6f0 && cp <= 0x6f9);
 
 function registerFonts(doc) {
-  for (const name of Object.keys(FILES)) doc.registerFont(name, path.join(FONT_DIR, FILES[name]));
+  for (const name of Object.keys(FILES)) doc.registerFont(name, source.data ? source.data[name] : path.join(FONT_DIR, FILES[name]));
 }
 
 // Which font draws this character? Returns { font, kind } where kind is 'ar', 'space', 'lat' or 'lost' (no font has it: shown as ?).
@@ -194,4 +201,4 @@ class Layout {
   }
 }
 
-module.exports = { Layout, cleanText };
+module.exports = { Layout, cleanText, setFontSource, FONT_FILES: FILES };

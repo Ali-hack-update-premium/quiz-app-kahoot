@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Designer</title>
+  <link rel="stylesheet" href="/quiz-app/theme.css">
+  <link rel="stylesheet" href="/quiz-app/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
+  <link rel="stylesheet" href="/quiz-app/admin/vendor/quill/quill.snow.css">
+  <link rel="stylesheet" href="/quiz-app/admin/designer.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
+  <script src="/quiz-app/shared/cloud.js"></script>
+</head>
+<body>
+  <header id="app-header"></header>
+
+  <main class="page designer">
+    <div class="toolbar">
+      <h2 id="page-title">New quiz</h2>
+      <a class="btn secondary" href="/quiz-app/admin/">Back to quizzes</a>
+    </div>
+
+    <section class="card meta" aria-label="Quiz settings">
+      <label class="field">Title (also the file name)
+        <input id="title" maxlength="100" autocomplete="off" placeholder="For example: General Knowledge">
+      </label>
+      <label class="field">Quiz language
+        <select id="language">
+          <option value="en">English</option>
+          <option value="de">Deutsch (German)</option>
+          <option value="ar">العربية (Arabic)</option>
+        </select>
+      </label>
+      <label class="field">Speed counts (0 to 50 %)
+        <input id="time-weight" type="number" min="0" max="50" step="5" value="0" inputmode="numeric">
+        <small class="muted" id="time-weight-note"></small>
+      </label>
+      <div class="field bg-field">
+        <span class="field-label">Background image</span>
+        <div class="bg-row">
+          <div class="bg-preview" id="bg-preview" role="img" aria-label="Background preview"></div>
+          <div class="bg-actions">
+            <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button class="btn secondary small" id="bg-upload" type="button">Upload image</button>
+            <button class="btn secondary small" id="bg-reset" type="button">Use default</button>
+            <span class="muted" id="bg-note"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card errors" id="errors" role="alert" hidden>
+      <strong id="errors-title"></strong>
+      <ul id="errors-list"></ul>
+    </section>
+
+    <section id="questions" aria-label="Questions"></section>
+    <div><button class="btn secondary" id="add-question" type="button">+ Add question</button></div>
+  </main>
+
+  <div class="save-bar">
+    <span class="muted" id="status"></span>
+    <span class="muted" id="weight-total"></span>
+    <button class="btn secondary" id="save-preview" type="button">Save and preview</button>
+    <button class="btn" id="save" type="button">Save</button>
+  </div>
+
+  <script src="/quiz-app/admin/vendor/quill/quill.js"></script>
+  <script src="/quiz-app/shared/brand.js"></script>
+  <script src="/quiz-app/shared/i18n.js"></script>
+  <script src="/quiz-app/shared/datetime.js"></script>
+  <script src="/quiz-app/admin/admin.js"></script>
+  <script src="/quiz-app/admin/quiz-model.js"></script>
+  <script src="/quiz-app/admin/designer.js"></script>
+</body>
+</html>

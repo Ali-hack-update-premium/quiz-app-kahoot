@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quizzes</title>
+  <link rel="stylesheet" href="/quiz-app/theme.css">
+  <link rel="stylesheet" href="/quiz-app/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
+  <script src="/quiz-app/shared/cloud.js"></script>
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <div class="toolbar">
+      <h2>Quizzes</h2>
+      <a class="btn" id="new-quiz" href="/quiz-app/admin/designer.html">New quiz</a>
+    </div>
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="card">
+      <table class="list" id="list" hidden>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Language</th>
+            <th>Questions</th>
+            <th class="hide-narrow">Last changed</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty muted" id="empty" hidden>No quizzes yet. Click “New quiz” to create your first one.</p>
+      <p class="empty muted" id="loading">Loading…</p>
+    </div>
+  </main>
+  <script src="/quiz-app/shared/brand.js"></script>
+  <script src="/quiz-app/shared/datetime.js"></script>
+  <script src="/quiz-app/admin/admin.js"></script>
+  <script src="/quiz-app/admin/quizzes.js"></script>
+</body>
+</html>

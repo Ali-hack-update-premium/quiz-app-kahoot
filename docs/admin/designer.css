@@ -1,0 +1,129 @@
+/* Quiz designer. Colors come from the theme (branding.json), never fixed here. */
+.designer .meta { display: grid; gap: 16px; }
+.designer .meta input, .designer .meta select { width: 100%; }
+
+.bg-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.bg-preview {
+  width: 160px;
+  height: 90px;
+  background-color: var(--bg);
+  background-image: var(--default-background);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.6);
+}
+.bg-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.errors { border-color: var(--error); }
+.errors strong { color: var(--error); }
+.errors ul { margin: 8px 0 0; padding-inline-start: 20px; }
+.errors li button { all: unset; cursor: pointer; text-decoration: underline; }
+
+#questions { display: grid; gap: 12px; }
+
+.q-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.q-card.open { border-color: var(--accent); }
+.q-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.q-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.q-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 50%;
+}
+.q-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-meta { flex: none; font-size: 0.85rem; }
+.q-tools { display: flex; gap: 4px; flex: none; }
+.q-tools button { min-width: 32px; padding: 4px 8px; }
+
+.q-body { display: grid; gap: 16px; padding: 16px; border-top: 1px solid var(--border); }
+.q-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
+.q-row input[type="number"] { width: 110px; }
+.field-label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 6px; }
+
+.seg { display: inline-flex; border: 1px solid var(--muted); border-radius: calc(var(--radius) * 0.7); overflow: hidden; }
+.seg button { padding: 9px 14px; font: inherit; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); font-weight: 600; }
+
+.answers { display: grid; gap: 10px; }
+.answer-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+.answer-row > input[type="checkbox"] { width: 22px; height: 22px; margin-top: 10px; accent-color: var(--accent); }
+.answer-row .btn { margin-top: 4px; }
+.answer-row.correct .ql-container { border-color: var(--success); }
+
+.tf-choice { display: flex; gap: 12px; flex-wrap: wrap; }
+.tf-choice button {
+  min-width: 140px;
+  padding: 14px 20px;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.tf-choice button[aria-pressed="true"] { color: var(--accent-text); background: var(--success); border-color: var(--success); font-weight: 700; }
+
+.save-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 24px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.save-bar #status { margin-inline-end: auto; }
+#status.unsaved { color: var(--error); }
+
+/* Quill (rich text editor) follows the theme, so it also works in dark mode. */
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: var(--border); }
+.ql-toolbar.ql-snow { background: var(--card); border-radius: calc(var(--radius) * 0.6) calc(var(--radius) * 0.6) 0 0; }
+.ql-container.ql-snow { border-radius: 0 0 calc(var(--radius) * 0.6) calc(var(--radius) * 0.6); font-family: inherit; font-size: 1rem; }
+.ql-snow .ql-stroke { stroke: var(--text); }
+.ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: var(--text); }
+.ql-snow .ql-picker { color: var(--text); }
+.ql-snow .ql-picker-options { background: var(--card); border-color: var(--border); }
+.ql-snow.ql-toolbar button:hover .ql-stroke, .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: var(--accent); }
+.ql-snow.ql-toolbar button:hover .ql-fill, .ql-snow.ql-toolbar button.ql-active .ql-fill { fill: var(--accent); }
+.ql-editor { color: var(--text); min-height: 90px; }
+.answer-row .ql-editor { min-height: 44px; }
+.ql-editor.ql-blank::before { color: var(--muted); }
+.ql-editor[dir="rtl"] { text-align: right; }
+
+@media (max-width: 720px) {
+  .q-meta, .q-head .badge:not(.bad) { display: none; }
+  .save-bar { flex-wrap: wrap; justify-content: stretch; }
+}
+
+.editor-wrap { min-width: 0; }
+.editor-wrap .ql-container { height: auto; }
+
+/* the other kinds of questions */
+.q-row select { min-width: 12rem; }
+.answer-main { display: grid; gap: 6px; min-width: 0; }
+.picture-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.picture-field.small .btn { font-size: 0.8rem; }
+.picture-thumb { max-height: 64px; max-width: 120px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.list-editor, .blanks { display: grid; gap: 8px; }
+.list-row { display: flex; align-items: center; gap: 8px; }
+.list-row input[type="text"] { flex: 1; min-width: 0; padding: 9px 12px; }
+.pair-row input[type="text"] { flex: 1 1 0; }
+.row-num { flex: none; min-width: 1.6rem; text-align: center; font-weight: 700; color: var(--muted); }
+.answer-row.poll { grid-template-columns: auto 1fr auto; }
+.blank-box { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.check-row { display: flex; align-items: center; gap: 8px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+.q-body .editor-wrap + .btn { margin-top: 0.5rem; }
+.video-thumb { max-height: 80px; max-width: 140px; border: 1px solid var(--border); border-radius: 8px; background: var(--text); }

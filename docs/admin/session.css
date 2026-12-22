@@ -1,0 +1,86 @@
+/* The live session page: made to be shown on a big screen as well. Colors come from the theme. */
+html { font-size: clamp(16px, 0.9vw + 8px, 34px); } /* everything below is in rem, so the whole page grows with the screen */
+main.live { max-width: min(100%, 110rem); margin: 0 auto; padding: 1.25rem 1.25rem 7rem; min-height: calc(100vh - 4rem); display: grid; align-content: start; gap: 1rem; } /* room at the bottom so the fixed buttons never cover content */
+.live-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.live-top { padding: 0.6rem 1.1rem; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: var(--radius); align-items: center; } /* readable on any background picture */
+.live-top h2 { margin: 0; }
+.live-facts { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.live-facts .fact { font-weight: 700; padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1rem; align-items: start; }
+.stage { min-width: 0; display: grid; gap: 1rem; }
+
+.players-card { padding: 1rem; position: sticky; top: 0.75rem; max-height: calc(100vh - 9rem); overflow: auto; }
+.players-card h3 { margin: 0 0 10px; }
+ul.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+ul.players li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+ul.players .av { flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; overflow: hidden; background: var(--bg); }
+ul.players .av svg { width: 100%; height: 100%; }
+ul.players .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+ul.players li.offline { opacity: 0.45; }
+ul.players .tick { color: var(--success); font-weight: 800; }
+
+/* lobby */
+.lobby-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.75rem; align-items: center; }
+.qr { width: min(22rem, 40vw, 52vh); height: auto; background: var(--qr-bg, white); border-radius: 0.75rem; padding: 0.4rem; cursor: zoom-in; }
+.qr-full { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 2rem; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); cursor: zoom-out; }
+.qr-full img { width: min(92vh, 92vw); height: auto; background: var(--qr-bg, white); border-radius: 1rem; padding: 1rem; }
+.qr-full span { position: fixed; top: 1rem; inset-inline-end: 1.25rem; font-size: 2rem; color: var(--text); }
+.code-big { font-size: clamp(2.4rem, 6vw, 4.4rem); font-weight: 800; letter-spacing: 0.15em; line-height: 1.1; }
+.join-link { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.join-link code { overflow-wrap: anywhere; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--bg); }
+.hint-line { margin: 0; }
+
+/* question */
+.stage .qv { padding: 0; display: grid; gap: 0.9rem; }
+.qv .qv-answer { cursor: default; }
+.qv .qv-answer:hover { transform: none; }
+.qv .qv-count-badge { flex: none; min-width: 2.2em; text-align: center; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--card); color: var(--text); }
+.qv[data-phase="intro"] .qv-answers { display: none; }
+.qv-timebar-fill { transition: width 0.2s linear; }
+
+/* leaderboard */
+.lb-wrap { display: grid; gap: 0.6rem; }
+.lb-title { margin: 0; justify-self: center; padding: 0.4rem 1.1rem; font-size: 1.2rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; }
+ol.lb { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.9rem; background: var(--card); border: 1px solid var(--border); border-radius: calc(var(--radius) * 0.7); will-change: transform; }
+.lb-rank { min-width: 2.6em; font-weight: 800; text-align: center; }
+.lb-avatar { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--bg); overflow: hidden; }
+.lb-avatar svg { width: 100%; height: 100%; }
+.lb-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lb-points { font-weight: 700; white-space: nowrap; }
+.lb-move.up { color: var(--success); }
+.lb-move.down { color: var(--error); }
+.lb-row.flip { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lb-row.top1 { border-color: var(--answer-3); box-shadow: 0 0 0 3px var(--answer-3); }
+.lb-row.top2 { border-color: var(--muted); box-shadow: 0 0 0 2px var(--muted); }
+.lb-row.top3 { border-color: var(--answer-1); box-shadow: 0 0 0 2px var(--answer-1); }
+
+/* controls */
+.controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 0.6rem; align-items: center; padding: 0.75rem 1.5rem; background: var(--card); border-top: 1px solid var(--border); z-index: 5; flex-wrap: wrap; }
+.controls .spacer { flex: 1; }
+.controls .btn { min-width: 8rem; }
+
+/* sessions list */
+.live-badge { color: var(--success); border-color: var(--success); }
+
+@media (max-width: 900px) {
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
+  .players-card { position: static; max-height: none; }
+  .lobby-card { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .join-link { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-row.flip { transition: none; }
+}
+.qv[data-phase="reveal"] .qv-timer, .qv[data-phase="reveal"] .qv-timebar, .qv[data-phase="intro"] .qv-timebar { display: none; }
+
+/* wide screens: after a question the answers and the leaderboard sit next to each other, so nothing needs scrolling */
+@media (min-width: 1100px) {
+  .stage.split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  .stage.split .qv { width: 100%; }
+}
+/* never taller than the screen can show: long leaderboards scroll inside their own box */
+.stage.split .lb-wrap ol.lb, .stage-final ol.lb { max-height: calc(100vh - 16rem); overflow-y: auto; padding: 4px; }
+.qv-question { font-size: clamp(1.2rem, 2.6vw + 0.5vh, 2.2rem); }
+.live-stats { display: grid; gap: 0.25rem; padding: 0.7rem 1rem; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--border); border-radius: var(--radius); }
+main.live .qv-video { max-height: 24vh; }

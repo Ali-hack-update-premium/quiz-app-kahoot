@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="/quiz-app/theme.css">
+  <link rel="stylesheet" href="/quiz-app/shared/base.css">
+  <style>
+    body { display: grid; place-items: center; }
+    form.card { width: min(380px, 92vw); display: grid; gap: 16px; padding: 32px; }
+    h1 { margin: 0; font-size: 1.3rem; text-align: center; }
+  </style>
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
+  <script src="/quiz-app/shared/cloud.js"></script>
+</head>
+<body>
+  <form class="card" id="form">
+    <img class="brand-logo" data-brand-logo alt="" hidden>
+    <h1>Admin Login</h1>
+    <label class="field">Password
+      <input id="password" type="password" autocomplete="current-password" autofocus required>
+    </label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="btn" id="submit" type="submit">Log in</button>
+  </form>
+  <script src="/quiz-app/shared/brand.js"></script>
+  <script>
+    const form = document.getElementById('form');
+    const err = document.getElementById('error');
+    const btn = document.getElementById('submit');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: document.getElementById('password').value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) { location.href = '/quiz-app/admin/'; return; }
+        err.textContent = data.error || 'Login failed';
+      } catch {
+        err.textContent = 'Could not reach the server';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

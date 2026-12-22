@@ -1,7 +1,8 @@
 // Builds the player's take-home PDF on the server, with real text (selectable, searchable) in English, German or Arabic.
 const fs = require('fs');
 const path = require('path');
-const PDFDocument = require('pdfkit');
+const PDFKit = require('pdfkit');
+const PDFDocument = PDFKit.default || PDFKit; // (the browser build is an ES module)
 const I18n = require('../../public/shared/i18n');
 const DateTime = require('../../public/shared/datetime');
 const { Layout, cleanText } = require('./text');
@@ -15,6 +16,8 @@ const formatDate = (iso) => DateTime.format(iso); // dd/mm/yyyy - hh:mm, in the 
 
 // The logo file from branding (PNG or JPEG in public/assets). Anything else, or a missing file, means no logo.
 function readLogo(brand) {
+  if (brand && brand.logoBytes) return brand.logoBytes; // the browser version fetched it already
+  if (typeof window !== 'undefined') return null;
   const logo = brand && typeof brand.logo === 'string' ? brand.logo : '';
   if (!logo.startsWith('/assets/')) return null;
   const root = path.resolve(__dirname, '..', '..', 'public', 'assets');

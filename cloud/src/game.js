@@ -246,6 +246,9 @@ async function knowsSession(sessionName) {
 
 // ---------- players
 
+// The state may have been built a few seconds ago (shared by many phones); the clock in it must be now.
+const fresh = (state) => ({ ...state, serverNow: Date.now() });
+
 const publicInfo = async (code) => {
   const { session } = await advance(code).catch((err) => {
     throw err;
@@ -268,21 +271,22 @@ async function join(code, { name, avatar }) {
   } catch (err) {
     throw err;
   }
+  let saved;
   try {
-    await persist(row, session, before, { bump: session.phase === 'lobby' });
+    saved = await persist(row, session, before, { bump: session.phase === 'lobby' });
   } catch (err) {
     if (err.pg === '23505') throw new SessionError('name_taken', 'This name is already taken.'); // two phones chose the same name at once
     throw err;
   }
-  return { token: player.token, state: session.playerState(player.id) };
+  return { token: player.token, rev: saved.rev, state: fresh(session.playerState(player.id)) };
 }
 
 async function resume(code, token) {
   const { session } = await advance(code);
   const p = await findPlayer(session.code, token);
   await db.update('players', { id: eq(p.id) }, { seen_at: Date.now() });
-  const fresh = (await loadFull(code)).session;
-  return { token, state: fresh.playerState(p.id) };
+  const full = await loadFull(code);
+  return { token, rev: full.row.rev, state: fresh(full.session.playerState(p.id)) };
 }
 
 // A phone sends its answer: only the session row and this one player are needed. Everyone else is counted in the database.
@@ -328,7 +332,7 @@ async function setAvatar(code, token, avatar) {
   const before = track(row, full);
   full.setAvatar(p.id, avatar);
   await persist(row, full, before);
-  return { state: full.playerState(p.id) };
+  return { state: fresh(full.playerState(p.id)) };
 }
 
 async function leave(code, token) {
@@ -384,7 +388,7 @@ async function pollPlayer(code, token, clientRev, ping) {
     p = session.byToken.get(token);
     if (!p) return { closed: true, reason: 'removed' };
   }
-  return { changed: true, rev, state: session.playerState(p.id) };
+  return { changed: true, rev, state: fresh(session.playerState(p.id)) };
 }
 
 async function pollAdmin(code, joinUrlOf) {

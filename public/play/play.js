@@ -701,13 +701,23 @@
     button.disabled = true;
     button.textContent = t('preparingPdf');
     try {
-      const res = await fetch('/api/report/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(app.report) });
-      if (!res.ok) throw new Error(`PDF request failed (${res.status})`);
-      const blob = await res.blob();
-      const match = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('Content-Disposition') || '');
+      let blob;
+      let name = 'report.pdf';
+      if (window.QuizPdf) {
+        // cloud version: the PDF is made right here in the browser
+        const made = await window.QuizPdf.make(app.report.report || app.report, { base: window.QUIZ_CLOUD.base, brand: { appName: (window.BRAND && window.BRAND.appName) || 'Quiz', logo: window.BRAND && window.BRAND.logo, accent: window.BRAND && window.BRAND.accent } });
+        blob = made.blob;
+        name = made.fileName;
+      } else {
+        const res = await fetch('/api/report/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(app.report) });
+        if (!res.ok) throw new Error(`PDF request failed (${res.status})`);
+        blob = await res.blob();
+        const match = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('Content-Disposition') || '');
+        if (match) name = decodeURIComponent(match[1]);
+      }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = match ? decodeURIComponent(match[1]) : 'report.pdf';
+      link.download = name;
       document.body.append(link);
       link.click();
       link.remove();

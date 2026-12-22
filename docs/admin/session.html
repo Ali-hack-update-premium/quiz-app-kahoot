@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live session</title>
+  <link rel="stylesheet" href="/quiz-app/theme.css">
+  <link rel="stylesheet" href="/quiz-app/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app/shared/question-view.css">
+  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
+  <link rel="stylesheet" href="/quiz-app/admin/session.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
+  <script src="/quiz-app/shared/cloud.js"></script>
+</head>
+<body>
+  <header id="app-header"></header>
+  <div class="with-background live-bg" id="bg"><div class="shade">
+  <main class="live">
+    <p class="banner" id="message" role="alert" hidden></p>
+    <div class="live-top" id="top" hidden>
+      <div>
+        <h2 id="quiz-title"></h2>
+        <div class="muted" id="session-name"></div>
+      </div>
+      <div class="live-facts">
+        <span class="badge" id="phase-badge"></span>
+        <span class="fact" id="answered-fact" hidden></span>
+        <span class="fact" id="timer-fact" hidden></span>
+      </div>
+    </div>
+    <div class="live-grid" id="grid" hidden>
+      <section id="stage" class="stage"></section>
+      <aside class="card players-card">
+        <h3><span id="players-title">Players</span> <span class="muted" id="players-count"></span></h3>
+        <ul class="players" id="players"></ul>
+        <p class="muted" id="players-empty">Nobody has joined yet.</p>
+      </aside>
+    </div>
+  </main>
+  </div></div>
+  <footer class="controls" id="controls" hidden>
+    <button class="btn secondary" id="btn-prev" type="button">◀ Previous</button>
+    <button class="btn" id="btn-main" type="button">Start quiz</button>
+    <button class="btn secondary" id="btn-end" type="button">End quiz now</button>
+    <span class="spacer"></span>
+    <button class="btn secondary danger" id="btn-close" type="button">Close session</button>
+  </footer>
+  <script src="/quiz-app/shared/brand.js"></script>
+  <script src="/quiz-app/shared/i18n.js"></script>
+  <script src="/quiz-app/shared/avatar.js"></script>
+  <script src="/quiz-app/shared/qkinds.js"></script>
+  <script src="/quiz-app/shared/datetime.js"></script>
+  <script src="/quiz-app/admin/admin.js"></script>
+  <script src="/quiz-app/admin/session.js"></script>
+</body>
+</html>
