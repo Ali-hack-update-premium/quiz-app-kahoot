@@ -47,13 +47,17 @@ function cleanAvatar(input) {
 const randomId = (bytes = 8) => crypto.randomBytes(bytes).toString('hex');
 
 class Session extends EventEmitter {
-  constructor({ code, sessionName, template, clock, introMs = DEFAULTS.introMs, maxPlayers = DEFAULTS.maxPlayers }) {
+  // seed: the shuffle of the players' items; saved by the cloud version so every request builds the same order.
+  // noEarlyClose: the cloud version loads only the acting player and counts everyone else itself.
+  constructor({ code, sessionName, template, clock, introMs = DEFAULTS.introMs, maxPlayers = DEFAULTS.maxPlayers, seed, noEarlyClose = false }) {
     super();
     this.code = code;
     this.sessionName = sessionName;
     this.template = JSON.parse(JSON.stringify(template)); // snapshot: later edits of the quiz do not change a running session
     this.quiz = toPlayerQuiz(this.template, { includeCorrect: true });
-    this.playerQuiz = toPlayerQuiz(this.template, { seed: crypto.randomBytes(6).toString('hex') }); // what players get: no solutions, items shuffled (the same for the whole session)
+    this.seed = seed || crypto.randomBytes(6).toString('hex');
+    this.noEarlyClose = noEarlyClose;
+    this.playerQuiz = toPlayerQuiz(this.template, { seed: this.seed }); // what players get: no solutions, items shuffled (the same for the whole session)
     this.clock = clock || { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) };
     this.introMs = introMs;
     this.maxPlayers = maxPlayers;
@@ -197,6 +201,50 @@ class Session extends EventEmitter {
     this.#finish();
   }
 
+  // Applies the time-driven steps that are due. The cloud version has no timers that survive between requests,
+  // so every request calls this first: intro -> answering at introEndsAt, answering -> reveal at endsAt.
+  tick() {
+    const now = this.clock.now();
+    if (this.phase === 'intro' && this.introEndsAt !== null && now >= this.introEndsAt) this.#startAnswering(this.introEndsAt);
+    if (this.phase === 'answering' && now >= this.endsAt) this.#closeAnswering();
+  }
+
+  // Plain data of everything that is not a player (players and their answers are stored one by one).
+  snapshot() {
+    return {
+      phase: this.phase,
+      index: this.index,
+      revealed: [...this.revealed].sort((a, b) => a - b),
+      createdAt: this.createdAt,
+      startedAt: this.startedAt,
+      endedAt: this.endedAt,
+      introEndsAt: this.introEndsAt,
+      answerStartedAt: this.answerStartedAt,
+      endsAt: this.endsAt,
+      finishedAnnounced: this.finishedAnnounced,
+      resultSaved: this.resultSaved,
+    };
+  }
+
+  // The reverse of snapshot(), plus the players: [{ id, token, name, avatar, connected, joinedAt, answers: { "<question>": { selected, at, ms } } }].
+  loadState(snap, players = [], leftPlayers = []) {
+    this.phase = snap.phase;
+    this.index = snap.index;
+    this.revealed = new Set(snap.revealed || []);
+    this.createdAt = snap.createdAt;
+    this.startedAt = snap.startedAt ?? null;
+    this.endedAt = snap.endedAt ?? null;
+    this.introEndsAt = snap.introEndsAt ?? null;
+    this.answerStartedAt = snap.answerStartedAt ?? null;
+    this.endsAt = snap.endsAt ?? null;
+    this.finishedAnnounced = Boolean(snap.finishedAnnounced);
+    this.resultSaved = Boolean(snap.resultSaved);
+    const make = (p) => ({ ...p, answers: new Map(Object.entries(p.answers || {}).map(([k, v]) => [Number(k), v])) });
+    this.players = new Map(players.map((p) => [p.id, make(p)]));
+    this.byToken = new Map([...this.players.values()].map((p) => [p.token, p]));
+    this.leftPlayers = leftPlayers.map(make);
+  }
+
   // Stops all timers (used when the session is thrown away).
   dispose() {
     this.#clearTimers();
@@ -247,12 +295,12 @@ class Session extends EventEmitter {
     this.emit('change', 'phase');
   }
 
-  #startAnswering() {
+  #startAnswering(at) {
     if (this.phase !== 'intro') return;
     this.#clearTimers();
     const limitMs = this.currentQuestion.timeLimitSec * 1000;
     this.phase = 'answering';
-    this.answerStartedAt = this.clock.now();
+    this.answerStartedAt = at === undefined ? this.clock.now() : at;
     this.endsAt = this.answerStartedAt + limitMs;
     this.answerTimer = this.clock.setTimeout(() => this.#closeAnswering(), limitMs);
     this.emit('change', 'phase');
@@ -267,7 +315,7 @@ class Session extends EventEmitter {
   }
 
   #closeEarlyIfEveryoneAnswered() {
-    if (this.phase !== 'answering') return;
+    if (this.phase !== 'answering' || this.noEarlyClose) return;
     const present = [...this.players.values()].filter((p) => p.connected);
     if (present.length > 0 && present.every((p) => p.answers.has(this.index))) this.#closeAnswering();
   }

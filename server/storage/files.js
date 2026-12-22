@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('./db');
+const { sanitizeName } = require('./names');
 
 const DIRS = {
   templates: path.join(DATA_DIR, 'templates'),
@@ -9,27 +10,6 @@ const DIRS = {
 };
 Object.values(DIRS).forEach((d) => fs.mkdirSync(d, { recursive: true }));
 
-const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
-
-// Turns any user-supplied title into a safe file name (no extension).
-// Throws if nothing usable is left.
-function sanitizeName(input, maxLen = 100) {
-  let name = String(input ?? '')
-    .normalize('NFC')
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/[\\/:*?"<>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '')
-    .replace(/[. ]+$/, '');
-  if (name.length > maxLen) name = name.slice(0, maxLen).trim();
-  if (!name || RESERVED.test(name)) {
-    const err = new Error('Invalid name');
-    err.status = 400;
-    throw err;
-  }
-  return name;
-}
 
 // Resolves a file inside one of the data folders and refuses path traversal.
 function resolveIn(dirKey, fileName) {

@@ -17,7 +17,10 @@ const scoring = require('../game/scoring');
 const RTL_LANGUAGES = ['ar'];
 const directionFor = (language) => (RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
 
-const imageUrl = (file) => (file ? `/backgrounds/${file}` : null);
+// The cloud version serves pictures from the Worker, not from the page's own address.
+let assetBase = '';
+const setAssetBase = (base) => { assetBase = String(base || '').replace(/\/+$/, ''); };
+const imageUrl = (file) => (file ? `${assetBase}/backgrounds/${file}` : null);
 
 // A small deterministic random generator, so a player sees the same order after a reload.
 function mulberry(seed) {
@@ -109,4 +112,4 @@ function toPlayerQuiz(template, { includeCorrect = false, seed = null } = {}) {
   };
 }
 
-module.exports = { toPlayerQuiz, directionFor, seededShuffle, fillParts };
+module.exports = { setAssetBase, toPlayerQuiz, directionFor, seededShuffle, fillParts };

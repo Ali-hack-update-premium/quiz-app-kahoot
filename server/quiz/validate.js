@@ -1,7 +1,7 @@
 // Checks and cleans a quiz template before it is saved. Never trusts the browser:
 // rich text is sanitised, numbers are range-checked, True/False questions are rebuilt in a fixed shape.
 const crypto = require('crypto');
-const { sanitizeName } = require('../storage/files');
+const { sanitizeName } = require('../storage/names');
 const { sanitizeRich, isEmptyRich, toPlainText } = require('./richtext');
 
 const LANGUAGES = ['en', 'de', 'ar'];

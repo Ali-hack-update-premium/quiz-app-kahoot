@@ -5,3 +5,7 @@ data/backgrounds/*
 .env
 config.json
 data/*
+
+# cloud: real keys, never commit
+cloud/settings.local.json
+cloud/dist/

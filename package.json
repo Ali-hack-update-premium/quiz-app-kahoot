@@ -29,6 +29,8 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "miniflare": "^4.20260730.0",
     "puppeteer-core": "^26.3.0",
     "socket.io-client": "^4.8.4"
   }
