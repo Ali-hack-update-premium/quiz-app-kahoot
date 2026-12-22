@@ -226,7 +226,7 @@ async function handle(request) {
     if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 500 && !err.pg) return json({ error: err.message, code: err.code, details: err.details }, err.status);
     if (err instanceof game.SessionError) return json({ error: err.message, code: err.code }, 400);
     await game.logError(err, 'worker', request.method + ' ' + new URL(request.url).pathname);
-    return json({ error: 'Something went wrong.', code: 'server_error' }, 500);
+    return json({ error: 'Server error: ' + String((err && err.message) || err).slice(0, 400), code: 'server_error' }, 500);
   }
 }
 
