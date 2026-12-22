@@ -61,8 +61,10 @@ async function select(table, params = {}) {
   return (await call(table, { params })).data;
 }
 
+const COUNT_COLUMN = { templates: 'name', results: 'name', feedback: 'id', error_log: 'id' }; // the other tables have "code"
+
 async function count(table, params = {}) {
-  const { res } = await call(table, { params: { ...params, select: 'code', limit: 1 }, prefer: 'count=exact' });
+  const { res } = await call(table, { params: { ...params, select: COUNT_COLUMN[table] || 'code', limit: 1 }, prefer: 'count=exact' });
   const range = res.headers.get('content-range') || '';
   return Number(range.split('/')[1]) || 0;
 }

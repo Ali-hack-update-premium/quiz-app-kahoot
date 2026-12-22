@@ -3,11 +3,33 @@
 // count, insert / ignore-duplicates / merge-duplicates, patch, delete, and the storage bucket with Range requests.
 // Behaviour follows PostgREST as documented; the real thing is checked with `npm run cloud:check`.
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 const PKS = { templates: ['name'], sessions: ['code'], players: ['id'], answers: ['code', 'player_id', 'qidx'], results: ['name'], feedback: ['id'], error_log: ['id'] };
 const UNIQUE = { players: [['token'], ['code', 'name_key']] };
 const IDENTITY = new Set(['feedback', 'error_log']);
 const NOW_DEFAULT = { feedback: 'created_at', error_log: 'created_at', templates: 'modified_at', sessions: 'created_at' };
+
+// The real columns, read from cloud/schema.sql: like Postgres, a name that is not there is an error (42703 / PGRST204).
+const SCHEMA = fs.readFileSync(path.join(__dirname, '../cloud/schema.sql'), 'utf8');
+const COLUMNS = {};
+for (const [, table, body] of SCHEMA.matchAll(/create table if not exists (\w+) \(([\s\S]*?)\n\);/g)) {
+  COLUMNS[table] = new Map([...body.matchAll(/^  (?!primary key)(\w+)\s+(\w+)/gm)].map((m) => [m[1], m[2]]));
+}
+const RESERVED = ['select', 'order', 'limit', 'offset', 'on_conflict', 'or'];
+
+function unknownColumn(table, params, rows) {
+  const used = [];
+  for (const [k, v] of params) {
+    if (k === 'select' || k === 'on_conflict') used.push(...v.split(',').map((c) => c.trim()).filter((c) => c !== '*'));
+    else if (k === 'order') used.push(...v.split(',').map((o) => o.split('.')[0]));
+    else if (k === 'or') used.push(...v.replace(/^\(|\)$/g, '').split(',').map((p) => p.split('.')[0]));
+    else if (!RESERVED.includes(k)) used.push(k);
+  }
+  for (const r of rows) used.push(...Object.keys(r));
+  return used.find((c) => !COLUMNS[table].has(c));
+}
 
 function create({ key = 'test-service-key', latencyMs = 0 } = {}) {
   const tables = Object.fromEntries(Object.keys(PKS).map((t) => [t, []]));
@@ -102,6 +124,15 @@ function create({ key = 'test-service-key', latencyMs = 0 } = {}) {
     const wantRows = prefer.includes('return=representation');
     const select = url.searchParams.get('select');
     const rows = tables[table];
+    const body = (await readBody(req)).toString();
+    const payload = body ? JSON.parse(body) : null;
+    const bad = unknownColumn(table, params, payload ? [].concat(payload) : []);
+    if (bad) return pgError(res, 400, '42703', `column ${table}.${bad} does not exist`);
+    for (const r of payload ? [].concat(payload) : []) {
+      for (const [c, v] of Object.entries(r)) {
+        if (/^(int|bigint)$/.test(COLUMNS[table].get(c)) && v !== null && !Number.isInteger(v)) return pgError(res, 400, '22P02', `invalid input syntax for type ${COLUMNS[table].get(c)}: "${v}"`);
+      }
+    }
 
     if (req.method === 'GET') {
       const matched = orderRows(rows.filter(matcher(params)), url.searchParams.get('order'));
@@ -111,8 +142,6 @@ function create({ key = 'test-service-key', latencyMs = 0 } = {}) {
       const headers = prefer.includes('count=exact') ? { 'Content-Range': `${page.length ? offset : '*'}-${offset + Math.max(0, page.length - 1)}/${matched.length}` } : {};
       return json(res, 200, page, headers);
     }
-    const body = (await readBody(req)).toString();
-    const payload = body ? JSON.parse(body) : null;
 
     if (req.method === 'POST') {
       const list = (Array.isArray(payload) ? payload : [payload]).map((r) => fill(table, r));
