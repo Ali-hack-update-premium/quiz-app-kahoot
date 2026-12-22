@@ -128,6 +128,9 @@
       reportVideoQuestion: 'Video question',
       reportPoll: 'Poll (no points)',
       reportNoAnswer: 'no answer',
+      answerKeyTitle: 'Quiz with answers',
+      answerKeyQuestions: 'Questions',
+      answerKeyPoints: 'Total points',
     },
     de: {
       true: 'Wahr',
@@ -250,6 +253,9 @@
       reportVideoQuestion: 'Videofrage',
       reportPoll: 'Umfrage (keine Punkte)',
       reportNoAnswer: 'keine Antwort',
+      answerKeyTitle: 'Quiz mit Lösungen',
+      answerKeyQuestions: 'Fragen',
+      answerKeyPoints: 'Punkte insgesamt',
     },
     ar: {
       true: 'صح',
@@ -372,6 +378,9 @@
       reportVideoQuestion: 'سؤال بفيديو',
       reportPoll: 'استطلاع (بدون نقاط)',
       reportNoAnswer: 'بلا إجابة',
+      answerKeyTitle: 'الاختبار مع الإجابات الصحيحة',
+      answerKeyQuestions: 'عدد الأسئلة',
+      answerKeyPoints: 'مجموع النقاط',
     },
   };
 

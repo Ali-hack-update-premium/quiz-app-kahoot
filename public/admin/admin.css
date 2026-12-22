@@ -66,3 +66,15 @@ li.fb { padding: 12px 4px; }
 .fb-head .log-time { margin-inline-start: auto; }
 .fb-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .toolbar input[type="search"] { padding: 8px 12px; min-width: 200px; }
+
+/* The quiz list on a phone: title and facts on one line, the buttons below it over the full width. */
+@media (max-width: 700px) {
+  table.quiz-list, .quiz-list tbody { display: block; }
+  table.quiz-list[hidden] { display: none; }
+  .quiz-list thead { display: none; }
+  .quiz-list tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  table.quiz-list td { padding: 0; border: 0; }
+  .quiz-list td:first-child, .quiz-list td:last-child { flex: 0 0 100%; }
+  .quiz-list td:nth-child(3)::after { content: ' questions'; }
+  .quiz-list .row-actions { justify-content: flex-start; padding-top: 6px; }
+}

@@ -39,6 +39,53 @@
     });
   }
 
+  // The cloud site makes PDFs in the browser. The code for it is big, so it is only loaded when it is needed.
+  let pdfCode = null;
+  function loadPdfCode() {
+    if (window.QuizPdf) return Promise.resolve();
+    if (!pdfCode) {
+      pdfCode = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `${window.QUIZ_CLOUD.base}/shared/pdf.js`;
+        script.onload = resolve;
+        script.onerror = () => {
+          pdfCode = null;
+          script.remove();
+          reject(new Error('The PDF could not be created. Check your connection and try again.'));
+        };
+        document.head.append(script);
+      });
+    }
+    return pdfCode;
+  }
+
+  function saveFile(url, name) {
+    const link = el('a', { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  // The questions with their correct answers as a PDF, straight from the quiz: no session needed.
+  function downloadAnswers(quiz, button) {
+    return run(async () => {
+      if (!window.QUIZ_CLOUD) return saveFile(`${BASE}/${enc(quiz.name)}/answers.pdf`, '');
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Preparing PDF…';
+      try {
+        const [solved, brand] = await Promise.all([api('GET', `${BASE}/${enc(quiz.name)}/player-view`), window.brandReady, loadPdfCode()]);
+        const { blob, fileName } = await window.QuizPdf.make(window.QuizPdf.answerKey(solved), { base: window.QUIZ_CLOUD.base, brand: brand || {} });
+        const url = URL.createObjectURL(blob);
+        saveFile(url, fileName);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    });
+  }
+
   function row(quiz) {
     const damaged = quiz.error === 'damaged';
     const actions = [];
@@ -47,6 +94,7 @@
         el('button', { class: 'btn small', type: 'button', title: 'Open a live session with this quiz', onclick: (event) => startSession(quiz, event.currentTarget) }, '▶ Start session'),
         el('a', { class: 'btn secondary small', href: `/admin/designer.html?name=${enc(quiz.name)}` }, 'Edit'),
         el('a', { class: 'btn secondary small', href: `/preview/?quiz=${enc(quiz.name)}`, target: '_blank', rel: 'noopener' }, 'Preview'),
+        el('button', { class: 'btn secondary small', type: 'button', title: 'Download the questions with the correct answers', onclick: (event) => downloadAnswers(quiz, event.currentTarget) }, 'Answers PDF'),
         el('button', { class: 'btn secondary small', type: 'button', onclick: () => run(async () => { await api('POST', `${BASE}/${enc(quiz.name)}/duplicate`); await load(); }) }, 'Duplicate')
       );
     }

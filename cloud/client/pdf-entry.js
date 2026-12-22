@@ -1,9 +1,10 @@
-// The PDF is made in the player's browser (no server needed). Loaded as /shared/pdf.js on the cloud site.
+// The PDF is made in the browser of the player or the admin (no server needed). Loaded as /shared/pdf.js on the cloud site.
 import { Buffer } from 'buffer';
 import { registerStdFonts } from 'pdfkit';
 import Helvetica from 'pdfkit/standard-fonts/Helvetica';
 import HelveticaBold from 'pdfkit/standard-fonts/HelveticaBold';
 import { buildPdf, fileName } from '../../server/report/pdf';
+import { answerKey } from '../../server/report/answerkey';
 import { setFontSource, FONT_FILES } from '../../server/report/text';
 
 globalThis.Buffer = globalThis.Buffer || Buffer;
@@ -32,4 +33,4 @@ async function make(report, { base = '', brand = {} } = {}) {
   return { blob: new Blob([buf], { type: 'application/pdf' }), fileName: fileName(report) };
 }
 
-globalThis.QuizPdf = { make };
+globalThis.QuizPdf = { make, answerKey };

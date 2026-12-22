@@ -58,6 +58,7 @@ app.use('/backgrounds', express.static(files.DIRS.backgrounds)); // follows the 
 
 // --- Theme and branding: one file (branding.json) drives every page. Public, because players need it too.
 const branding = createBrandingStore(undefined, (msg) => logError(new Error(msg), 'branding'));
+app.locals.branding = branding; // the quiz-with-answers PDF uses the logo and name
 app.get('/theme.css', (req, res) => {
   const b = branding.get();
   res.set('Cache-Control', 'no-cache'); // always revalidate, so edits to branding.json show after a refresh

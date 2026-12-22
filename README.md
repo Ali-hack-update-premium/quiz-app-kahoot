@@ -168,6 +168,7 @@ Open `/admin/` and choose **New quiz**.
 - **Video**: every question (including information slides) can have a video: MP4 or WebM, max 40 MB, uploaded in the designer. It plays on the phones and on the big screen next to the question, starts by itself (muted, the sound is one tap away) and keeps playing when the screen changes from question to answer. Videos are stored with the pictures and are deleted the same way when no quiz uses them. Keep clips short: every player downloads the file from your computer, so 30 players watching a 40 MB clip means about 1.2 GB through your connection (more when you use the public tunnel). Smaller files (a few MB, 720p or lower) are much safer.
 - **Ready-made quizzes** live in `quizzes/` (copy a file into `data/templates/` to use it).
 - **Background**: upload a JPG, PNG or WebP (max 5 MB), or use the default.
+- **Answers PDF** (in the quiz list) downloads all questions with their correct answers. No session is needed, and only the admin can get it. On the cloud site the PDF is made in the admin's browser.
 - **Save and preview** opens the quiz as players will see it (3 second big question, then answers with a countdown, then the correct answers). No session is needed. Use Previous, Replay and Next to move around.
 - Ctrl+S saves. Leaving with unsaved changes asks first.
 

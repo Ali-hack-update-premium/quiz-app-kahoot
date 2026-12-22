@@ -148,6 +148,31 @@ test('the live session page follows the quiz: joining, countdown, answers, backg
   assert.deepEqual(problems, []);
 });
 
+test('the admin downloads a quiz with its answers, without a session', { skip }, async () => {
+  const page = await newPage('answers', { width: 1280, height: 900 });
+  await page.goto(`${siteUrl}/admin/login.html`);
+  await page.type('input[type=password]', 'pw');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /Pages Quiz/.test(document.body.innerText), { timeout: 10000 });
+  assert.equal(await page.evaluate(() => typeof window.QuizPdf), 'undefined'); // the big PDF code is not loaded until it is needed
+  await page.evaluate(() => {
+    const make = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (b) => { b.arrayBuffer().then((a) => { window.__pdf = { type: b.type, size: a.byteLength, head: String.fromCharCode(...new Uint8Array(a).slice(0, 5)) }; }); return make(b); };
+    HTMLAnchorElement.prototype.click = function () { window.__name = this.download; };
+    const tr = [...document.querySelectorAll('#rows tr')].find((r) => /Pages Quiz/.test(r.innerText));
+    [...tr.querySelectorAll('button')].find((b) => b.textContent === 'Answers PDF').click();
+  });
+  await page.waitForFunction(() => window.__pdf && window.__name, { timeout: 15000 });
+  const got = await page.evaluate(() => ({ ...window.__pdf, name: window.__name, message: document.getElementById('message').textContent }));
+  assert.equal(got.name, 'Pages Quiz_answers.pdf');
+  assert.equal(got.type, 'application/pdf');
+  assert.equal(got.head, '%PDF-');
+  assert.ok(got.size > 5000);
+  assert.equal(got.message, '');
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
 test('two phones play a whole quiz on the Pages site and get a PDF', { skip }, async () => {
   const { data } = await api('/api/admin/sessions', { method: 'POST', body: { quiz: 'Pages Quiz' } });
   const code = data.code;
