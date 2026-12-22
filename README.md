@@ -284,6 +284,8 @@ With a quick tunnel the address changes every time you start it, so the QR code 
 3. *The tunnel is not running.* If the window with `npm run public` was closed or the computer went to sleep, the address stops working. Start it again.
 4. *The network blocks it.* Some school, company or filtered DNS (Pi-hole, "family" DNS) refuse `trycloudflare.com`. Try mobile data, or set the device's DNS to 1.1.1.1. A named tunnel on your own domain avoids this.
 
+**Find the cause automatically:** with the tunnel running, open a second terminal in the project folder and run `npm run check-public -- https://your-address.trycloudflare.com`. It checks the app on this computer, the address in your computer's DNS, the address in public DNS (1.1.1.1 / 8.8.8.8) and an HTTPS request through the address, then prints which of the causes above applies and what to do.
+
 If the script prints "not reachable yet", it also says whether the internet already knows the address (then only this computer's DNS is behind) or not (give it a minute, or restart).
 
 ### Stable address: Cloudflare named tunnel (needs a free account and a domain)

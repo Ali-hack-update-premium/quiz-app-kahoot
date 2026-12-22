@@ -7,6 +7,7 @@
     "start": "node server/index.js",
     "setup": "node scripts/setup.js",
     "public": "node scripts/start-public.js",
+    "check-public": "node scripts/check-public.js",
     "loadtest": "node scripts/loadtest.js",
     "test": "node --test --test-concurrency=3"
   },
