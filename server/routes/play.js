@@ -11,10 +11,10 @@ function createPlayRouter({ manager }) {
     const verdict = limiter.hit(clientIp(req));
     if (!verdict.ok) {
       res.set('Retry-After', String(Math.ceil(verdict.retryAfterMs / 1000)));
-      return res.status(429).json({ error: 'Too many requests. Try again in a moment.' });
+      return res.status(429).json({ error: 'طلبات كثيرة جدًا. حاول مرة أخرى بعد قليل.' });
     }
     const s = manager.get(req.params.code);
-    if (!s) return res.status(404).json({ error: 'This quiz was not found. Check the link or scan the QR code again.', code: 'no_session' });
+    if (!s) return res.status(404).json({ error: 'لم يتم العثور على هذا الاختبار. تحقق من الرابط أو امسح رمز QR مرة أخرى.', code: 'no_session' });
     res.set('Cache-Control', 'no-store');
     res.json({
       code: s.code,

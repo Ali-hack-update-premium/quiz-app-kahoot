@@ -57,7 +57,7 @@ function isLocalRequest(req) {
 // Express middleware: hides a route from the internet. Answers 404 so the page does not look like it exists.
 function localOnly(enabled = true) {
   return (req, res, next) => {
-    if (enabled && !isLocalRequest(req)) return res.status(404).type('text/plain').send('Not found');
+    if (enabled && !isLocalRequest(req)) return res.status(404).type('text/plain').send('غير موجود');
     return next();
   };
 }

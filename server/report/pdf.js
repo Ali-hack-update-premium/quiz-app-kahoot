@@ -1,4 +1,4 @@
-// Builds the player's take-home PDF, with real text (selectable, searchable) in English, German or Arabic.
+// Builds the player's take-home PDF, with real text (selectable, searchable) in Arabic.
 // The same layout also prints a quiz with its correct answers and no player (report.answerKey, see answerkey.js).
 const fs = require('fs');
 const path = require('path');
@@ -32,20 +32,20 @@ function readLogo(brand) {
 }
 
 function fileName(report) {
-  const clean = (s) => String(s).replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^[. ]+/, '').trim().slice(0, 60) || 'quiz';
-  return `${clean(report.quiz.title)}_${report.answerKey ? 'answers' : clean(report.player.name)}.pdf`;
+  const clean = (s) => String(s).replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^[. ]+/, '').trim().slice(0, 60) || 'اختبار';
+  return `${clean(report.quiz.title)}_${report.answerKey ? 'الإجابات' : clean(report.player.name)}.pdf`;
 }
 
 // report: what session.playerReport() or answerKey() returns. brand: { appName, logo, accent }.
 // Returns a Promise of a Buffer.
 function buildPdf(report, brand = {}) {
   const key = Boolean(report.answerKey);
-  const lang = I18n.LANGUAGES.includes(report.quiz.language) ? report.quiz.language : 'en';
-  const rtl = I18n.dirOf(lang) === 'rtl';
-  const t = (key, vars) => I18n.t(lang, key, vars);
+  const lang = 'ar';
+  const rtl = true;
+  const t = (key, vars) => I18n.t('ar', key, vars);
   const accent = /^#[0-9a-f]{6}$/i.test(brand.accent || '') ? brand.accent : '#5b4bdb';
 
-  const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, autoFirstPage: true, info: { Title: cleanText(`${report.quiz.title} - ${key ? I18n.t(lang, 'answerKeyTitle') : report.player.name}`), Author: cleanText(brand.appName || 'Quiz'), Language: lang } });
+  const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, autoFirstPage: true, info: { Title: cleanText(`${report.quiz.title} - ${key ? I18n.t(lang, 'answerKeyTitle') : report.player.name}`), Author: cleanText(brand.appName || 'اختبار'), Language: lang } });
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
   const done = new Promise((resolve, reject) => {
@@ -254,7 +254,7 @@ function answerRows(q, t, key = false) {
   const none = t('reportNoAnswer');
   const d = q.detail;
   if (q.type === 'tf' || q.type === 'mcq' || q.type === 'poll') {
-    return q.answers.map((x) => ({ a: { correct: Boolean(x.correct), selected: Boolean(x.selected), neutral: q.type === 'poll' }, label: q.type === 'tf' ? t(x.id) : x.text || '(picture)' }));
+    return q.answers.map((x) => ({ a: { correct: Boolean(x.correct), selected: Boolean(x.selected), neutral: q.type === 'poll' }, label: q.type === 'tf' ? t(x.id) : x.text || '(صورة)' }));
   }
   if (!d) return [];
   if (key) {

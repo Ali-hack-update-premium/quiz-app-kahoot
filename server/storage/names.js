@@ -14,7 +14,7 @@ function sanitizeName(input, maxLen = 100) {
     .replace(/[. ]+$/, '');
   if (name.length > maxLen) name = name.slice(0, maxLen).trim();
   if (!name || RESERVED.test(name)) {
-    const err = new Error('Invalid name');
+    const err = new Error('اسم غير صالح');
     err.status = 400;
     throw err;
   }

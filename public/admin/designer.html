@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quiz Designer</title>
+  <title>مصمّم الاختبار</title>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/admin/admin.css">
@@ -15,33 +15,33 @@
 
   <main class="page designer">
     <div class="toolbar">
-      <h2 id="page-title">New quiz</h2>
-      <a class="btn secondary" href="/admin/">Back to quizzes</a>
+      <h2 id="page-title">اختبار جديد</h2>
+      <a class="btn secondary" href="/admin/">العودة إلى الاختبارات</a>
     </div>
 
-    <section class="card meta" aria-label="Quiz settings">
-      <label class="field">Title (also the file name)
-        <input id="title" maxlength="100" autocomplete="off" placeholder="For example: General Knowledge">
+    <section class="card meta" aria-label="إعدادات الاختبار">
+      <label class="field">العنوان (وهو أيضًا اسم الملف)
+        <input id="title" maxlength="100" autocomplete="off" placeholder="مثال: معلومات عامة">
       </label>
-      <label class="field">Quiz language
+      <label class="field">لغة الاختبار
         <select id="language">
-          <option value="en">English</option>
-          <option value="de">Deutsch (German)</option>
-          <option value="ar">العربية (Arabic)</option>
+          <option value="ar">العربية</option>
+          <option value="en">الإنجليزية</option>
+          <option value="de">الألمانية</option>
         </select>
       </label>
-      <label class="field">Speed counts (0 to 50 %)
+      <label class="field">وزن السرعة (من 0 إلى 50٪)
         <input id="time-weight" type="number" min="0" max="50" step="5" value="0" inputmode="numeric">
         <small class="muted" id="time-weight-note"></small>
       </label>
       <div class="field bg-field">
-        <span class="field-label">Background image</span>
+        <span class="field-label">صورة الخلفية</span>
         <div class="bg-row">
-          <div class="bg-preview" id="bg-preview" role="img" aria-label="Background preview"></div>
+          <div class="bg-preview" id="bg-preview" role="img" aria-label="معاينة الخلفية"></div>
           <div class="bg-actions">
             <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden>
-            <button class="btn secondary small" id="bg-upload" type="button">Upload image</button>
-            <button class="btn secondary small" id="bg-reset" type="button">Use default</button>
+            <button class="btn secondary small" id="bg-upload" type="button">رفع صورة</button>
+            <button class="btn secondary small" id="bg-reset" type="button">استخدام الافتراضية</button>
             <span class="muted" id="bg-note"></span>
           </div>
         </div>
@@ -53,15 +53,15 @@
       <ul id="errors-list"></ul>
     </section>
 
-    <section id="questions" aria-label="Questions"></section>
-    <div><button class="btn secondary" id="add-question" type="button">+ Add question</button></div>
+    <section id="questions" aria-label="الأسئلة"></section>
+    <div><button class="btn secondary" id="add-question" type="button">+ إضافة سؤال</button></div>
   </main>
 
   <div class="save-bar">
     <span class="muted" id="status"></span>
     <span class="muted" id="weight-total"></span>
-    <button class="btn secondary" id="save-preview" type="button">Save and preview</button>
-    <button class="btn" id="save" type="button">Save</button>
+    <button class="btn secondary" id="save-preview" type="button">حفظ ومعاينة</button>
+    <button class="btn" id="save" type="button">حفظ</button>
   </div>
 
   <script src="/admin/vendor/quill/quill.js"></script>

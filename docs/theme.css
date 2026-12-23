@@ -1,35 +1,42 @@
 /* Generated from branding.json. Change that file instead of editing this. */
 @font-face {
   font-family: "Inter";
-  src: url("/quiz-app/fonts/inter/files/inter-latin-400-normal.woff2") format("woff2");
+  src: url("/quiz-app-kahoot/fonts/inter/files/inter-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Inter";
-  src: url("/quiz-app/fonts/inter/files/inter-latin-600-normal.woff2") format("woff2");
+  src: url("/quiz-app-kahoot/fonts/inter/files/inter-latin-600-normal.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Inter";
-  src: url("/quiz-app/fonts/inter/files/inter-latin-700-normal.woff2") format("woff2");
+  src: url("/quiz-app-kahoot/fonts/inter/files/inter-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
+  font-family: "Inter";
+  src: url("/quiz-app-kahoot/fonts/inter/files/inter-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
   font-family: "Noto Naskh Arabic";
-  src: url("/quiz-app/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2") format("woff2");
+  src: url("/quiz-app-kahoot/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Noto Naskh Arabic";
-  src: url("/quiz-app/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff2") format("woff2");
+  src: url("/quiz-app-kahoot/fonts/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -39,21 +46,21 @@
   --font-latin: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-arabic: "Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
   --font: var(--font-latin);
-  --radius: 12px;
-  --default-background: url("/quiz-app/assets/default-bg.jpg");
-  --answer-1: #2457b8;
-  --answer-2: #a37a2c;
-  --answer-3: #1f7a78;
-  --answer-4: #8e2f4f;
-  --bg: #f5f2ea;
+  --radius: 18px;
+  --default-background: url("/quiz-app-kahoot/assets/default-bg.jpg");
+  --answer-1: #e21b3c;
+  --answer-2: #1368ce;
+  --answer-3: #d89e00;
+  --answer-4: #26890c;
+  --bg: #f4f0ff;
   --card: #ffffff;
-  --text: #17224f;
-  --muted: #5c6483;
-  --border: #ddd5c2;
-  --accent: #1e326e;
+  --text: #1d1145;
+  --muted: #655c87;
+  --border: #ddd5f3;
+  --accent: #46178f;
   --accent-text: #ffffff;
-  --gold: #b8955a;
-  --error: #b3261e;
-  --success: #2e7d32;
-  --overlay: rgba(16, 28, 72, 0.3);
+  --gold: #ffcc00;
+  --error: #e21b3c;
+  --success: #26890c;
+  --overlay: rgba(26, 11, 59, 0.55);
 }

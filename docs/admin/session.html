@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Live session</title>
-  <link rel="stylesheet" href="/quiz-app/theme.css">
-  <link rel="stylesheet" href="/quiz-app/shared/base.css">
-  <link rel="stylesheet" href="/quiz-app/shared/question-view.css">
-  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
-  <link rel="stylesheet" href="/quiz-app/admin/session.css">
-  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
-  <script src="/quiz-app/shared/cloud.js"></script>
+  <title>جلسة مباشرة</title>
+  <link rel="stylesheet" href="/quiz-app-kahoot/theme.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/shared/question-view.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/admin/admin.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/admin/session.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app-kahoot","pollMs":2000};</script>
+  <script src="/quiz-app-kahoot/shared/cloud.js"></script>
 </head>
 <body>
   <header id="app-header"></header>
@@ -31,26 +31,26 @@
     <div class="live-grid" id="grid" hidden>
       <section id="stage" class="stage"></section>
       <aside class="card players-card">
-        <h3><span id="players-title">Players</span> <span class="muted" id="players-count"></span></h3>
+        <h3><span id="players-title">اللاعبون</span> <span class="muted" id="players-count"></span></h3>
         <ul class="players" id="players"></ul>
-        <p class="muted" id="players-empty">Nobody has joined yet.</p>
+        <p class="muted" id="players-empty">لم ينضم أحد بعد.</p>
       </aside>
     </div>
   </main>
   </div></div>
   <footer class="controls" id="controls" hidden>
-    <button class="btn secondary" id="btn-prev" type="button">◀ Previous</button>
-    <button class="btn" id="btn-main" type="button">Start quiz</button>
-    <button class="btn secondary" id="btn-end" type="button">End quiz now</button>
+    <button class="btn secondary" id="btn-prev" type="button">→ السابق</button>
+    <button class="btn" id="btn-main" type="button">بدء الاختبار</button>
+    <button class="btn secondary" id="btn-end" type="button">إنهاء الاختبار الآن</button>
     <span class="spacer"></span>
-    <button class="btn secondary danger" id="btn-close" type="button">Close session</button>
+    <button class="btn secondary danger" id="btn-close" type="button">إغلاق الجلسة</button>
   </footer>
-  <script src="/quiz-app/shared/brand.js"></script>
-  <script src="/quiz-app/shared/i18n.js"></script>
-  <script src="/quiz-app/shared/avatar.js"></script>
-  <script src="/quiz-app/shared/qkinds.js"></script>
-  <script src="/quiz-app/shared/datetime.js"></script>
-  <script src="/quiz-app/admin/admin.js"></script>
-  <script src="/quiz-app/admin/session.js"></script>
+  <script src="/quiz-app-kahoot/shared/brand.js"></script>
+  <script src="/quiz-app-kahoot/shared/i18n.js"></script>
+  <script src="/quiz-app-kahoot/shared/avatar.js"></script>
+  <script src="/quiz-app-kahoot/shared/qkinds.js"></script>
+  <script src="/quiz-app-kahoot/shared/datetime.js"></script>
+  <script src="/quiz-app-kahoot/admin/admin.js"></script>
+  <script src="/quiz-app-kahoot/admin/session.js"></script>
 </body>
 </html>

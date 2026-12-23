@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sessions</title>
+  <title>الجلسات</title>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/admin/admin.css">
@@ -13,22 +13,22 @@
   <header id="app-header"></header>
   <main class="page">
     <p class="banner" id="message" role="alert" hidden></p>
-    <div class="toolbar"><h2>Open sessions</h2></div>
+    <div class="toolbar"><h2>الجلسات المفتوحة</h2></div>
     <div class="card">
       <table class="list" id="active" hidden>
-        <thead><tr><th>Quiz</th><th>Code</th><th>Opened</th><th>Status</th><th>Players</th><th></th></tr></thead>
+        <thead><tr><th>الاختبار</th><th>الرمز</th><th>فُتحت</th><th>الحالة</th><th>اللاعبون</th><th></th></tr></thead>
         <tbody id="active-rows"></tbody>
       </table>
-      <p class="empty muted" id="active-empty" hidden>No session is open. Start one from the <a href="/admin/">Quizzes</a> page.</p>
+      <p class="empty muted" id="active-empty" hidden>لا توجد جلسة مفتوحة. ابدأ واحدة من صفحة <a href="/admin/">الاختبارات</a>.</p>
     </div>
-    <div class="toolbar"><h2>Previous sessions</h2></div>
+    <div class="toolbar"><h2>الجلسات السابقة</h2></div>
     <div class="card">
       <table class="list" id="history" hidden>
-        <thead><tr><th>Quiz</th><th>Started</th><th class="hide-narrow">Ended</th><th>Players</th><th></th></tr></thead>
+        <thead><tr><th>الاختبار</th><th>البداية</th><th class="hide-narrow">النهاية</th><th>اللاعبون</th><th></th></tr></thead>
         <tbody id="history-rows"></tbody>
       </table>
-      <p class="empty muted" id="history-empty" hidden>Finished sessions appear here.</p>
-      <p class="empty muted" id="loading">Loading…</p>
+      <p class="empty muted" id="history-empty" hidden>تظهر هنا الجلسات المنتهية.</p>
+      <p class="empty muted" id="loading">جارٍ التحميل…</p>
     </div>
   </main>
   <script src="/socket.io/socket.io.js"></script>

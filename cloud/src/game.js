@@ -42,7 +42,7 @@ function buildSession(row, { players = [], left = [], noEarlyClose = false } = {
 
 async function getRow(code, select) {
   const rows = await db.select('sessions', { code: eq(String(code || '').trim().toUpperCase()), ...(select ? { select } : {}) });
-  if (!rows.length) throw new HttpError(404, 'Session not found.', 'no_session');
+  if (!rows.length) throw new HttpError(404, 'لم يتم العثور على الجلسة.', 'no_session');
   return rows[0];
 }
 
@@ -120,7 +120,7 @@ async function persist(row, session, before, { bump = false } = {}) {
   // The state is replaced only if nobody changed it meanwhile (two phones asking at the same moment).
   const rev = newRev();
   const updated = await db.update('sessions', { code: eq(code), rev: eq(before.rev) }, { state: JSON.parse(stateNow), rev });
-  if (!updated.length) throw new HttpError(409, 'The quiz changed at the same time. Try again.', 'conflict');
+  if (!updated.length) throw new HttpError(409, 'تغيّر الاختبار في اللحظة نفسها. حاول مرة أخرى.', 'conflict');
   return updated[0];
 }
 
@@ -158,7 +158,7 @@ async function logError(err, source = 'worker', extra) {
   try {
     await db.insert('error_log', [{ source, message: String((err && err.message) || err), details: extra === undefined ? null : typeof extra === 'string' ? extra : JSON.stringify(extra), stack: (err && err.stack) || null }]);
   } catch {
-    console.error('could not write the error log', err && err.message);
+    console.error('تعذّر كتابة سجل الأخطاء', err && err.message);
   }
 }
 
@@ -175,7 +175,7 @@ async function newSessionName(title) {
 async function createSession(templateName) {
   const template = await templates.get(templateName);
   await sweepOld();
-  if ((await db.count('sessions')) >= MAX_ACTIVE) throw new HttpError(429, 'Too many open sessions. Close one first.', 'too_many_sessions');
+  if ((await db.count('sessions')) >= MAX_ACTIVE) throw new HttpError(429, 'جلسات مفتوحة كثيرة. أغلق واحدة أولًا.', 'too_many_sessions');
   const sessionName = await newSessionName(template.title);
   for (let tries = 0; tries < 20; tries++) {
     const code = randomCode(6);
@@ -185,7 +185,7 @@ async function createSession(templateName) {
       .catch((err) => (err.pg === '23505' ? [] : Promise.reject(err)));
     if (rows.length) return rows[0];
   }
-  throw new HttpError(500, 'Could not create a free session code');
+  throw new HttpError(500, 'تعذّر إنشاء رمز جلسة متاح');
 }
 
 // Sessions nobody touched for a day (the Node version closes idle ones too).
@@ -214,7 +214,7 @@ async function adminView(code, joinUrlOf) {
 }
 
 async function adminAction(code, action, joinUrlOf) {
-  if (!['start', 'next', 'previous', 'end'].includes(action)) throw new HttpError(404, 'Unknown action.');
+  if (!['start', 'next', 'previous', 'end'].includes(action)) throw new HttpError(404, 'إجراء غير معروف.');
   const { row, session } = await advance(code);
   const before = track(row, session);
   session[action]();
@@ -239,7 +239,7 @@ async function history(limit, offset) {
 
 async function readResult(name) {
   const rows = await db.select('results', { name: eq(name), select: 'data' });
-  if (!rows.length) throw new HttpError(404, 'Saved session not found.', 'no_result');
+  if (!rows.length) throw new HttpError(404, 'لم يتم العثور على الجلسة المحفوظة.', 'no_result');
   return rows[0].data;
 }
 
@@ -262,7 +262,7 @@ const publicInfo = async (code) => {
 
 async function findPlayer(code, token) {
   const rows = await db.select('players', { code: eq(code), token: eq(token) });
-  if (!rows.length || rows[0].left_quiz) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+  if (!rows.length || rows[0].left_quiz) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
   return rows[0];
 }
 
@@ -279,7 +279,7 @@ async function join(code, { name, avatar }) {
   try {
     saved = await persist(row, session, before, { bump: session.phase === 'lobby' });
   } catch (err) {
-    if (err.pg === '23505') throw new SessionError('name_taken', 'This name is already taken.'); // two phones chose the same name at once
+    if (err.pg === '23505') throw new SessionError('name_taken', 'هذا الاسم مستخدم بالفعل.'); // two phones chose the same name at once
     throw err;
   }
   return { token: player.token, rev: saved.rev, state: fresh(session.playerState(player.id)) };
@@ -304,7 +304,7 @@ async function answer(code, token, value) {
   const index = session.index;
   const a = session.players.get(p.id).answers.get(index);
   const inserted = await db.insert('answers', [{ code: row.code, player_id: p.id, qidx: index, value: a.selected, at: a.at, ms: a.ms }], { ignoreDuplicates: true, onConflict: 'code,player_id,qidx' });
-  if (!inserted.length) throw new SessionError('already_answered', 'You already answered.');
+  if (!inserted.length) throw new SessionError('already_answered', 'لقد أجبت بالفعل.');
   await closeIfEveryoneAnswered(row.code, index);
   return { myAnswer: { selected: a.selected } };
 }
@@ -352,7 +352,7 @@ async function leave(code, token) {
 async function report(code, token) {
   const { session } = await loadFull(code);
   const p = session.byToken.get(token);
-  if (!p) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+  if (!p) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
   return session.playerReport(p.id);
 }
 

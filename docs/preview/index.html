@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Preview</title>
-  <link rel="stylesheet" href="/quiz-app/theme.css">
-  <link rel="stylesheet" href="/quiz-app/shared/base.css">
-  <link rel="stylesheet" href="/quiz-app/shared/question-view.css">
-  <link rel="stylesheet" href="/quiz-app/preview/preview.css">
-  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
-  <script src="/quiz-app/shared/cloud.js"></script>
+  <title>المعاينة</title>
+  <link rel="stylesheet" href="/quiz-app-kahoot/theme.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/shared/question-view.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/preview/preview.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app-kahoot","pollMs":2000};</script>
+  <script src="/quiz-app-kahoot/shared/cloud.js"></script>
 </head>
 <body>
   <div class="with-background" id="stage">
     <div class="shade">
       <header class="pv-bar" id="pv-bar">
-        <span class="badge">Preview mode</span>
+        <span class="badge">وضع المعاينة</span>
         <strong id="pv-title"></strong>
         <span class="spacer"></span>
-        <button class="btn secondary small" id="pv-prev" type="button">◀ Previous</button>
-        <button class="btn secondary small" id="pv-replay" type="button">Replay</button>
-        <button class="btn secondary small" id="pv-next" type="button">Next ▶</button>
+        <button class="btn secondary small" id="pv-prev" type="button">→ السابق</button>
+        <button class="btn secondary small" id="pv-replay" type="button">إعادة</button>
+        <button class="btn secondary small" id="pv-next" type="button">التالي ←</button>
       </header>
       <p class="pv-message" id="pv-message" role="alert" hidden></p>
       <main id="pv-view"></main>
     </div>
   </div>
-  <script src="/quiz-app/shared/brand.js"></script>
-  <script src="/quiz-app/shared/i18n.js"></script>
-  <script src="/quiz-app/shared/qkinds.js"></script>
-  <script src="/quiz-app/shared/question-view.js"></script>
-  <script src="/quiz-app/preview/preview.js"></script>
+  <script src="/quiz-app-kahoot/shared/brand.js"></script>
+  <script src="/quiz-app-kahoot/shared/i18n.js"></script>
+  <script src="/quiz-app-kahoot/shared/qkinds.js"></script>
+  <script src="/quiz-app-kahoot/shared/question-view.js"></script>
+  <script src="/quiz-app-kahoot/preview/preview.js"></script>
 </body>
 </html>

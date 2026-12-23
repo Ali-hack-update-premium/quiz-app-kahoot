@@ -3,13 +3,13 @@
   'use strict';
 
   const NAV = [
-    { id: 'quizzes', label: 'Quizzes', href: '/quiz-app/admin/' },
-    { id: 'sessions', label: 'Sessions', href: '/quiz-app/admin/sessions.html' },
-    { id: 'feedback', label: 'Feedback', href: '/quiz-app/admin/feedback.html' },
-    { id: 'errors', label: 'Error log', href: '/quiz-app/admin/errors.html' },
+    { id: 'quizzes', label: 'الاختبارات', href: '/quiz-app-kahoot/admin/' },
+    { id: 'sessions', label: 'الجلسات', href: '/quiz-app-kahoot/admin/sessions.html' },
+    { id: 'feedback', label: 'الملاحظات', href: '/quiz-app-kahoot/admin/feedback.html' },
+    { id: 'errors', label: 'سجل الأخطاء', href: '/quiz-app-kahoot/admin/errors.html' },
   ];
 
-  const LANGUAGE_NAMES = { en: 'English', de: 'Deutsch', ar: 'العربية' };
+  const LANGUAGE_NAMES = { en: 'الإنجليزية', de: 'الألمانية', ar: 'العربية' };
 
   class ApiError extends Error {
     constructor(status, message, details, code) {
@@ -33,14 +33,14 @@
     try {
       res = await fetch(url, init);
     } catch {
-      throw new ApiError(0, 'Could not reach the server.');
+      throw new ApiError(0, 'تعذّر الوصول إلى الخادم.');
     }
     if (res.status === 401) {
-      location.href = '/quiz-app/admin/login.html';
-      throw new ApiError(401, 'Please log in again.');
+      location.href = '/quiz-app-kahoot/admin/login.html';
+      throw new ApiError(401, 'يرجى تسجيل الدخول مرة أخرى.');
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status}).`, data.details, data.code);
+    if (!res.ok) throw new ApiError(res.status, data.error || `فشل الطلب (${res.status}).`, data.details, data.code);
     return data;
   }
 
@@ -70,10 +70,10 @@
     header.className = 'app-header';
     header.replaceChildren(
       el('img', { class: 'brand-logo small', 'data-brand-logo': true, alt: '', hidden: true }),
-      el('strong', { class: 'app-title' }, el('span', { 'data-brand-name': true }, 'Quiz'), ' Admin'),
+      el('strong', { class: 'app-title' }, el('span', { 'data-brand-name': true }, 'اختبار'), ' · الإدارة'),
       el(
         'nav',
-        { 'aria-label': 'Admin' },
+        { 'aria-label': 'الإدارة' },
         NAV.map((item) => el('a', { href: item.href, class: item.id === active ? 'active' : null, 'aria-current': item.id === active ? 'page' : null }, item.label))
       ),
       el(
@@ -83,10 +83,10 @@
           type: 'button',
           onclick: async () => {
             await fetch('/api/admin/logout', { method: 'POST' });
-            location.href = '/quiz-app/admin/login.html';
+            location.href = '/quiz-app-kahoot/admin/login.html';
           },
         },
-        'Log out'
+        'تسجيل الخروج'
       )
     );
   }

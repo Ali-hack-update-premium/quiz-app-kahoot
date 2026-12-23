@@ -35,9 +35,9 @@ async function validate(body) {
 // ---------- pictures (public)
 
 async function serveFile(request, name) {
-  if (!files.FILE_RE.test(name)) throw new HttpError(404, 'Not found');
+  if (!files.FILE_RE.test(name)) throw new HttpError(404, 'غير موجود');
   const res = await db.storageGet(name, request.headers.get('Range'));
-  if (!res.ok && res.status !== 206) throw new HttpError(404, 'Not found');
+  if (!res.ok && res.status !== 206) throw new HttpError(404, 'غير موجود');
   const headers = new Headers(CORS);
   for (const h of ['Content-Type', 'Content-Length', 'Content-Range']) if (res.headers.get(h)) headers.set(h, res.headers.get(h));
   headers.set('Accept-Ranges', 'bytes');
@@ -59,7 +59,7 @@ async function route(request, url) {
   // --- public
   if (path === '/api/admin/login' && method === 'POST') {
     const body = await readJson(request);
-    if (!(await auth.checkPassword(body.password))) throw new HttpError(401, 'Wrong password');
+    if (!(await auth.checkPassword(body.password))) throw new HttpError(401, 'كلمة المرور غير صحيحة');
     return json({ ok: true, token: await auth.issueToken() });
   }
   if (path === '/api/admin/logout' && method === 'POST') return json({ ok: true });
@@ -73,7 +73,7 @@ async function route(request, url) {
     try {
       return json(await game.publicInfo(m[1].toUpperCase()));
     } catch (err) {
-      if (err.code === 'no_session') throw new HttpError(404, 'This quiz was not found. Check the link or scan the QR code again.', 'no_session');
+      if (err.code === 'no_session') throw new HttpError(404, 'لم يتم العثور على هذا الاختبار. تحقق من الرابط أو امسح رمز QR مرة أخرى.', 'no_session');
       throw err;
     }
   }
@@ -83,15 +83,15 @@ async function route(request, url) {
     const name = cleanName(body.name);
     const message = typeof body.message === 'string' ? body.message.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim() : '';
     const sessionName = typeof body.sessionName === 'string' ? body.sessionName : '';
-    if (!name) throw new HttpError(400, 'A name is needed.', 'invalid_name');
-    if (!message || Array.from(message).length > 1000) throw new HttpError(400, 'Write a message of up to 1000 characters.', 'invalid_message');
-    if (!(await game.knowsSession(sessionName))) throw new HttpError(404, 'This quiz was not found.', 'no_session');
+    if (!name) throw new HttpError(400, 'الاسم مطلوب.', 'invalid_name');
+    if (!message || Array.from(message).length > 1000) throw new HttpError(400, 'اكتب رسالة من 1000 حرف كحد أقصى.', 'invalid_message');
+    if (!(await game.knowsSession(sessionName))) throw new HttpError(404, 'لم يتم العثور على هذا الاختبار.', 'no_session');
     await db.insert('feedback', [{ player_name: name, session_name: sessionName, message }]);
     return json({ ok: true }, 201);
   }
   if (path === '/api/client-error' && method === 'POST') {
     const body = await readJson(request, 10000);
-    await game.logError(new Error(str(body.message, 500) || 'client error'), 'client', { url: str(body.url, 300), stack: str(body.stack, 2000) });
+    await game.logError(new Error(str(body.message, 500) || 'خطأ من العميل'), 'client', { url: str(body.url, 300), stack: str(body.stack, 2000) });
     return json({ ok: true });
   }
 
@@ -102,7 +102,7 @@ async function route(request, url) {
     await auth.requireAdmin(request);
     return adminRoutes(request, url, path, method);
   }
-  throw new HttpError(404, 'Not found');
+  throw new HttpError(404, 'غير موجود');
 }
 
 // ---------- players
@@ -115,7 +115,7 @@ async function playerRoutes(request, url, path, method) {
       const out = await game.pollPlayer(str(url.searchParams.get('code'), 20).toUpperCase(), str(url.searchParams.get('token'), 100), url.searchParams.get('rev') || '', true);
       return json({ ok: true, ...out });
     }
-    if (method !== 'POST') throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(404, 'غير موجود');
     const body = await readJson(request, 20000);
     const code = str(body.code, 20).toUpperCase();
     const token = str(body.token, 100);
@@ -133,10 +133,10 @@ async function playerRoutes(request, url, path, method) {
     if (action === 'report') return json({ ok: true, report: await game.report(code, token) });
   } catch (err) {
     if (err instanceof game.SessionError) return asError(err);
-    if (err instanceof HttpError && err.code === 'no_session') return json({ ok: false, error: 'no_session', message: 'This quiz was not found.' });
+    if (err instanceof HttpError && err.code === 'no_session') return json({ ok: false, error: 'no_session', message: 'لم يتم العثور على هذا الاختبار.' });
     throw err;
   }
-  throw new HttpError(404, 'Not found');
+  throw new HttpError(404, 'غير موجود');
 }
 
 // ---------- admin
@@ -180,7 +180,7 @@ async function adminRoutes(request, url, path, method) {
     if (method === 'GET') return json({ sessions: await game.listSessions(joinUrlOf) });
     if (method === 'POST') {
       const body = await readJson(request, 10000);
-      if (typeof body.quiz !== 'string' || !body.quiz.trim()) throw new HttpError(400, 'Choose a quiz.');
+      if (typeof body.quiz !== 'string' || !body.quiz.trim()) throw new HttpError(400, 'اختر اختبارًا.');
       const row = await game.createSession(body.quiz);
       return json(await game.adminView(row.code, joinUrlOf), 201);
     }
@@ -200,7 +200,7 @@ async function adminRoutes(request, url, path, method) {
   if (rest === '/logs/errors' && method === 'GET') return json(await logPage('error_log', paging(url), ['message', 'source', 'details'], (r) => ({ id: r.id, createdAt: r.created_at, source: r.source, message: r.message, details: r.details, stack: r.stack }), 'errors'));
   if (rest === '/logs/feedback' && method === 'GET') return json(await logPage('feedback', paging(url), ['message', 'player_name', 'session_name'], (r) => ({ id: r.id, createdAt: r.created_at, playerName: r.player_name, sessionName: r.session_name, message: r.message }), 'feedback'));
 
-  throw new HttpError(404, 'Not found');
+  throw new HttpError(404, 'غير موجود');
 }
 
 async function logPage(table, { limit, offset, q }, searchCols, shape, key) {
@@ -226,7 +226,7 @@ async function handle(request) {
     if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 500 && !err.pg) return json({ error: err.message, code: err.code, details: err.details }, err.status);
     if (err instanceof game.SessionError) return json({ error: err.message, code: err.code }, 400);
     await game.logError(err, 'worker', request.method + ' ' + new URL(request.url).pathname);
-    return json({ error: 'Server error: ' + String((err && err.message) || err).slice(0, 400), code: 'server_error' }, 500);
+    return json({ error: 'خطأ في الخادم: ' + String((err && err.message) || err).slice(0, 400), code: 'server_error' }, 500);
   }
 }
 

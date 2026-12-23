@@ -10,7 +10,7 @@
   const SHAPES = ['▲', '◆', '●', '■', '★', '⬟'];
   const QK = window.QKinds;
   const reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PHASE_LABEL = { lobby: 'Waiting for players', intro: 'Showing the question', answering: 'Players are answering', reveal: 'Answers revealed', info: 'Showing an information slide', finished: 'Quiz finished' };
+  const PHASE_LABEL = { lobby: 'بانتظار اللاعبين', intro: 'عرض السؤال', answering: 'اللاعبون يجيبون', reveal: 'عرض الإجابات', info: 'عرض شريحة معلومات', finished: 'انتهى الاختبار' };
 
   const app = { state: null, joinUrl: '', offset: 0, key: null, ticker: null, socket: null };
   const t = (key, vars) => I.t(app.state ? app.state.quiz.language : 'en', key, vars);
@@ -34,34 +34,34 @@
     const list = [...state.players].sort((a, b) => (state.phase === 'lobby' ? 0 : a.rank - b.rank));
     $('players').replaceChildren(
       ...list.map((p) =>
-        el('li', { class: p.connected ? null : 'offline', title: p.connected ? null : 'Connection lost' }, el('span', { class: 'av' }, avatarNode(p.avatar, 28)), el('span', { class: 'nm' }, p.name), inQuestion && p.answered ? el('span', { class: 'tick', title: 'Answered' }, '✓') : null)
+        el('li', { class: p.connected ? null : 'offline', title: p.connected ? null : 'انقطع الاتصال' }, el('span', { class: 'av' }, avatarNode(p.avatar, 28)), el('span', { class: 'nm' }, p.name), inQuestion && p.answered ? el('span', { class: 'tick', title: 'أجاب' }, '✓') : null)
       )
     );
   }
 
   function lobbyNode(state) {
     const url = app.joinUrl;
-    const copy = el('button', { class: 'btn secondary small', type: 'button' }, 'Copy link');
+    const copy = el('button', { class: 'btn secondary small', type: 'button' }, 'نسخ الرابط');
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(url);
-        copy.textContent = 'Copied';
+        copy.textContent = 'تم النسخ';
       } catch {
-        copy.textContent = 'Select and copy the link';
+        copy.textContent = 'حدّد الرابط وانسخه';
       }
-      setTimeout(() => (copy.textContent = 'Copy link'), 2000);
+      setTimeout(() => (copy.textContent = 'نسخ الرابط'), 2000);
     });
     return el(
       'div',
       { class: 'card lobby-card' },
-      el('img', { class: 'qr', src: `${window.QUIZ_WORKER}/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`, alt: `QR code to join the quiz ${state.quiz.title}`, title: 'Click to show full screen', tabindex: '0', role: 'button', onclick: () => showQrFullscreen(code) }),
+      el('img', { class: 'qr', src: `${window.QUIZ_WORKER}/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`, alt: `رمز QR للانضمام إلى اختبار ${state.quiz.title}`, title: 'اضغط للعرض بملء الشاشة', tabindex: '0', role: 'button', onclick: () => showQrFullscreen(code) }),
       el(
         'div',
         { style: 'display:grid;gap:12px;' },
-        el('div', { class: 'muted' }, 'Scan the code with a phone, or open the link and enter the code'),
-        el('div', { class: 'code-big', 'aria-label': 'Quiz code' }, state.code),
+        el('div', { class: 'muted' }, 'امسح الرمز بهاتفك، أو افتح الرابط وأدخل الرمز'),
+        el('div', { class: 'code-big', 'aria-label': 'رمز الاختبار' }, state.code),
         el('div', { class: 'join-link' }, el('code', {}, url), copy),
-        el('p', { class: 'muted hint-line' }, state.playerCount ? 'Start the quiz when everybody is in.' : 'The Start button works as soon as the first player has joined.')
+        el('p', { class: 'muted hint-line' }, state.playerCount ? 'ابدأ الاختبار عندما ينضم الجميع.' : 'يعمل زر البدء فور انضمام أول لاعب.')
       )
     );
   }
@@ -75,14 +75,14 @@
     const q = state.question;
     const lines = [];
     if (q.type === 'text') {
-      lines.push(`${st.correct} right, ${st.wrong} wrong`);
-      if (st.top && st.top.length) lines.push(`Most typed: ${st.top.map((x) => `“${x.text}” ×${x.count}`).join('   ')}`);
+      lines.push(`${st.correct} صحيحة، ${st.wrong} خاطئة`);
+      if (st.top && st.top.length) lines.push(`الأكثر كتابة: ${st.top.map((x) => `«${x.text}» ×${x.count}`).join('   ')}`);
     } else if (q.type === 'number') {
-      lines.push(`${st.correct} right, ${st.wrong} wrong`);
-      if (st.average !== null && st.average !== undefined) lines.push(`Average answer: ${st.average}`);
+      lines.push(`${st.correct} صحيحة، ${st.wrong} خاطئة`);
+      if (st.average !== null && st.average !== undefined) lines.push(`متوسط الإجابة: ${st.average}`);
     } else {
-      lines.push(`${st.perfect} of ${st.answered} got everything right`);
-      if (st.averagePercent !== null && st.averagePercent !== undefined) lines.push(`Average: ${st.averagePercent}% right`);
+      lines.push(`${st.perfect} من ${st.answered} أجابوا إجابة كاملة`);
+      if (st.averagePercent !== null && st.averagePercent !== undefined) lines.push(`المتوسط: ${st.averagePercent}% صحيحة`);
     }
     return el('div', { class: 'live-stats' }, lines.map((x) => el('div', {}, x)));
   }
@@ -144,8 +144,8 @@
       const colorIndex = isTf ? (a.id === 'true' ? 2 : 1) : (i % 4) + 1;
       const classes = ['qv-answer'];
       if (reveal && !poll) classes.push(correct.has(a.id) ? 'correct' : 'dim');
-      const b = el('div', { class: classes.join(' '), style: `--c: var(--answer-${colorIndex})` }, el('span', { class: 'qv-shape', 'aria-hidden': 'true' }, SHAPES[i % SHAPES.length]), QK.labelNode(a, isTf, t));
-      if (reveal) b.append(el('span', { class: 'qv-count-badge', title: 'Players who chose this' }, String(reveal.counts[a.id] ?? 0)), el('span', { class: 'qv-mark' }, !poll && correct.has(a.id) ? '✓' : ''));
+      const b = el('div', { class: classes.join(' '), style: `--c: var(--answer-${colorIndex})` }, el('span', { class: 'qv-shape', 'aria-hidden': 'true' }, SHAPES[colorIndex - 1]), QK.labelNode(a, isTf, t));
+      if (reveal) b.append(el('span', { class: 'qv-count-badge', title: 'اللاعبون الذين اختاروا هذا' }, String(reveal.counts[a.id] ?? 0)), el('span', { class: 'qv-mark' }, !poll && correct.has(a.id) ? '✓' : ''));
       answers.append(b);
     });
     root.append(answers);
@@ -239,19 +239,19 @@
   function drawFacts(state) {
     setBackground(state.quiz.background);
     $('quiz-title').textContent = state.quiz.title;
-    $('session-name').textContent = `Opened ${window.DateTime.format(state.createdAt)}`;
+    $('session-name').textContent = `فُتحت ${window.DateTime.format(state.createdAt)}`;
     const badge = $('phase-badge');
     badge.textContent = PHASE_LABEL[state.phase];
     const inQuestion = state.phase === 'answering' || state.phase === 'reveal';
     $('answered-fact').hidden = !inQuestion;
-    $('answered-fact').textContent = `${state.answeredCount} of ${state.playerCount} answered`;
-    document.title = `${state.quiz.title} · Live session`;
+    $('answered-fact').textContent = `${state.answeredCount} من ${state.playerCount} أجابوا`;
+    document.title = `${state.quiz.title} · جلسة مباشرة`;
   }
 
   function nextLabel(state) {
-    if (state.phase === 'intro') return 'Skip intro ▶';
-    if (state.phase === 'answering') return 'Close question ▶';
-    return state.isLast ? 'Finish quiz ▶' : 'Next question ▶';
+    if (state.phase === 'intro') return 'تخطي المقدمة ▶';
+    if (state.phase === 'answering') return 'إغلاق السؤال ▶';
+    return state.isLast ? 'إنهاء الاختبار ▶' : 'السؤال التالي ▶';
   }
 
   function drawControls(state) {
@@ -263,9 +263,9 @@
     $('btn-end').hidden = !running;
     main.hidden = state.phase === 'finished';
     if (state.phase === 'lobby') {
-      main.textContent = 'Start quiz';
+      main.textContent = 'بدء الاختبار';
       main.disabled = !state.canStart;
-      main.title = state.canStart ? '' : 'Waiting for the first player to join';
+      main.title = state.canStart ? '' : 'بانتظار انضمام أول لاعب';
     } else {
       main.textContent = nextLabel(state);
       main.disabled = !state.canNext;
@@ -300,7 +300,7 @@
     const tick = () => {
       const remaining = Math.max(0, target - (Date.now() + app.offset));
       factEl.hidden = false;
-      factEl.textContent = state.phase === 'intro' ? `Starting in ${Math.ceil(remaining / 1000)} s` : `${Math.ceil(remaining / 1000)} s left`;
+      factEl.textContent = state.phase === 'intro' ? `يبدأ خلال ${Math.ceil(remaining / 1000)} ث` : `بقي ${Math.ceil(remaining / 1000)} ث`;
       const timer = $('qv-timer');
       const fill = $('bar-fill');
       if (state.phase === 'answering') {
@@ -349,55 +349,55 @@
     $('grid').hidden = true;
     $('top').hidden = true;
     message(text);
-    $('message').append(' ', el('a', { href: '/quiz-app/admin/sessions.html' }, 'Back to sessions'));
+    $('message').append(' ', el('a', { href: '/quiz-app-kahoot/admin/sessions.html' }, 'العودة إلى الجلسات'));
   }
 
   async function init() {
     renderHeader('sessions');
-    if (!/^[A-Z0-9]{4,10}$/.test(code)) return sessionGone('No session code in the link.');
+    if (!/^[A-Z0-9]{4,10}$/.test(code)) return sessionGone('لا يوجد رمز جلسة في الرابط.');
     let first;
     try {
       first = await api('GET', `/api/admin/sessions/${encodeURIComponent(code)}`);
     } catch (err) {
-      return sessionGone(err.status === 404 ? 'This session does not exist (any more). It may have been closed.' : err.message);
+      return sessionGone(err.status === 404 ? 'هذه الجلسة غير موجودة (أو لم تعد موجودة). ربما أُغلقت.' : err.message);
     }
     app.joinUrl = first.joinUrl;
     onState(first);
 
     $('btn-main').addEventListener('click', () => {
       const s = app.state;
-      press(s.phase === 'lobby' ? 'start' : 'next', (s.phase === 'reveal' || s.phase === 'info') && s.isLast ? 'Finish the quiz and show the final leaderboard?' : null);
+      press(s.phase === 'lobby' ? 'start' : 'next', (s.phase === 'reveal' || s.phase === 'info') && s.isLast ? 'هل تريد إنهاء الاختبار وعرض الترتيب النهائي؟' : null);
     });
-    $('btn-prev').addEventListener('click', () => press('previous', app.state.phase === 'answering' ? 'Go back? The answers to this question are cleared and it starts again.' : null));
-    $('btn-end').addEventListener('click', () => press('end', 'End the quiz now? The question that is running still counts.'));
+    $('btn-prev').addEventListener('click', () => press('previous', app.state.phase === 'answering' ? 'هل تريد الرجوع؟ ستُمسح إجابات هذا السؤال ويبدأ من جديد.' : null));
+    $('btn-end').addEventListener('click', () => press('end', 'هل تريد إنهاء الاختبار الآن؟ السؤال الجاري يُحتسب.'));
     $('btn-close').addEventListener('click', async () => {
       const s = app.state;
       const running = s.phase !== 'finished' && s.phase !== 'lobby';
-      if (!confirm(running ? 'Close the session now? The quiz is still running, players are sent away and the result so far is saved.' : s.phase === 'lobby' ? 'Close the session? Players who joined are sent away.' : 'Close the session? Players are sent away. Their leaderboard and feedback buttons stay on their phones.')) return;
+      if (!confirm(running ? 'هل تريد إغلاق الجلسة الآن؟ الاختبار ما زال جاريًا، وسيُستبعد اللاعبون وتُحفظ النتيجة حتى الآن.' : s.phase === 'lobby' ? 'هل تريد إغلاق الجلسة؟ سيُستبعد اللاعبون المنضمون.' : 'هل تريد إغلاق الجلسة؟ سيُستبعد اللاعبون. تبقى لوحة الترتيب وزر الملاحظات على هواتفهم.')) return;
       try {
         await api('DELETE', `/api/admin/sessions/${encodeURIComponent(code)}`);
-        location.href = '/quiz-app/admin/sessions.html';
+        location.href = '/quiz-app-kahoot/admin/sessions.html';
       } catch (err) {
         message(err.message);
       }
     });
 
-    const socket = window.io('/quiz-app/admin', { reconnectionDelayMax: 3000 });
+    const socket = window.io('/quiz-app-kahoot/admin', { reconnectionDelayMax: 3000 });
     app.socket = socket;
     const watch = () =>
       socket.emit('watch', { code }, (res) => {
         if (res && res.ok) {
           message('');
           onState(res.state);
-        } else if (res && res.error === 'no_session') sessionGone('This session was closed.');
+        } else if (res && res.error === 'no_session') sessionGone('أُغلقت هذه الجلسة.');
       });
     socket.on('connect', watch);
-    socket.on('disconnect', () => message('Connection to the server lost. Reconnecting…'));
+    socket.on('disconnect', () => message('انقطع الاتصال بالخادم. جارٍ إعادة الاتصال…'));
     socket.on('state', (s) => {
       if (s.code === code) onState(s);
     });
     socket.on('closed', (c) => {
-      if (c.code === code) sessionGone('This session was closed.');
+      if (c.code === code) sessionGone('أُغلقت هذه الجلسة.');
     });
   }
 
@@ -411,7 +411,7 @@
     overlay.className = 'qr-full';
     const img = document.createElement('img');
     img.src = `${window.QUIZ_WORKER}/api/admin/sessions/${encodeURIComponent(code)}/qr.svg`;
-    img.alt = 'QR code';
+    img.alt = 'رمز QR';
     const x = document.createElement('span');
     x.textContent = '\u00d7';
     overlay.append(img, x);

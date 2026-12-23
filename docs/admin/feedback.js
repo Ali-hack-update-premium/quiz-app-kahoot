@@ -13,10 +13,10 @@
     return el(
       'li',
       { class: 'fb' },
-      el('div', { class: 'fb-head' }, el('strong', { dir: 'auto' }, f.playerName), el('span', { class: 'muted' }, 'in'), el('span', { class: 'badge', title: f.sessionName }, sessionLabel(f.sessionName)), el('span', { class: 'log-time muted' }, formatDate(f.createdAt))),
+      el('div', { class: 'fb-head' }, el('strong', { dir: 'auto' }, f.playerName), el('span', { class: 'muted' }, 'في'), el('span', { class: 'badge', title: f.sessionName }, sessionLabel(f.sessionName)), el('span', { class: 'log-time muted' }, formatDate(f.createdAt))),
       el('p', { class: 'fb-text', dir: 'auto' }, f.message)
     );
   }
 
-  window.LogView({ nav: 'feedback', endpoint: '/api/admin/logs/feedback', key: 'feedback', render, emptyText: 'No feedback yet.', noMatchText: 'No feedback matches your search.' });
+  window.LogView({ nav: 'feedback', endpoint: '/api/admin/logs/feedback', key: 'feedback', render, emptyText: 'لا توجد ملاحظات بعد.', noMatchText: 'لا توجد ملاحظة تطابق بحثك.' });
 })();

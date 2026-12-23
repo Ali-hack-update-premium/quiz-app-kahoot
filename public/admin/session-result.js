@@ -4,7 +4,7 @@
   const { api, el, formatDate, renderHeader } = window.Admin;
   const $ = (id) => document.getElementById(id);
   const name = new URLSearchParams(location.search).get('name') || '';
-  const KINDS = { mcq: 'Multiple choice', tf: 'True / False', text: 'Type the answer', number: 'Number', order: 'Order', match: 'Match', fill: 'Blanks', poll: 'Poll', info: 'Information' };
+  const KINDS = { mcq: 'اختيار من متعدد', tf: 'صح / خطأ', text: 'اكتب الإجابة', number: 'رقم', order: 'ترتيب', match: 'مطابقة', fill: 'فراغات', poll: 'استطلاع', info: 'شريحة معلومات' };
 
   function plain(html) {
     // DOMParser builds an inert document (nothing runs, nothing loads); only its text is used

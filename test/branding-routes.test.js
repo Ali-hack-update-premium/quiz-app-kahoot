@@ -33,7 +33,7 @@ test('/theme.css serves the default theme as CSS that browsers revalidate', asyn
   assert.equal(res.headers.get('cache-control'), 'no-cache');
   assert.ok(res.headers.get('etag'));
   const css = await res.text();
-  assert.match(css, /--accent: #1e326e;/);
+  assert.match(css, /--accent: #46178f;/);
   assert.match(css, /color-scheme: light;/);
 });
 
@@ -101,7 +101,7 @@ test('invalid values in branding.json are logged and replaced by defaults', asyn
   store.db.exec('DELETE FROM error_log');
   writeBranding({ colors: { light: { accent: 'red; } body{display:none' } } });
   const css = await (await fetch(`${base}/theme.css`)).text();
-  assert.match(css, /--accent: #1e326e;/);
+  assert.match(css, /--accent: #46178f;/);
   assert.ok(!css.includes('display:none'));
   assert.equal(store.listErrors().filter((r) => r.source === 'branding').length, 1);
 });

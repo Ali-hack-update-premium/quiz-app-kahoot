@@ -16,7 +16,7 @@ function resolveIn(dirKey, fileName) {
   const dir = DIRS[dirKey];
   const full = path.resolve(dir, fileName);
   if (path.dirname(full) !== path.resolve(dir)) {
-    const err = new Error('Invalid path');
+    const err = new Error('مسار غير صالح');
     err.status = 400;
     throw err;
   }

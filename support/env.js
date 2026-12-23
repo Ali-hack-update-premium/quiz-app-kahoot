@@ -25,7 +25,18 @@ fs.writeFileSync(
 );
 
 function cleanup() {
-  fs.rmSync(root, { recursive: true, force: true });
+  // On Windows the SQLite file can still be locked while the process exits; the temp folder is safe to leave behind then.
+  try {
+    const dbPath = require.resolve('../server/storage/db');
+    if (require.cache[dbPath]) require.cache[dbPath].exports.db.close();
+  } catch {
+    /* the db was never opened */
+  }
+  try {
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+  } catch {
+    /* a file is still held by another process on Windows */
+  }
 }
 process.on('exit', cleanup);
 

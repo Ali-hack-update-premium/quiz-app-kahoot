@@ -90,11 +90,11 @@ async function answer(page, ...ids) {
 test('no code in the link shows a field for the code; an unknown code says not found', { skip }, async () => {
   const p = await phone(`${base}/play/`);
   await p.waitForSelector('form.join-card input');
-  assert.match(await text(p), /Enter the quiz code/);
+  assert.match(await text(p), /اكتب رمز الاختبار/);
   await p.type('form.join-card input', 'abc234');
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
   assert.match(p.url(), /\?s=ABC234$/);
-  await p.waitForFunction(() => /not found/i.test(document.body.innerText));
+  await p.waitForFunction(() => /لم يتم العثور على هذا الاختبار/.test(document.body.innerText));
   assert.equal(await p.$('form.join-card'), null);
 });
 
@@ -122,14 +122,14 @@ test('three players play a whole quiz', { skip }, async () => {
   await clara.waitForSelector('form.join-card input');
   await clara.type('form.join-card input', 'anna');
   await clara.click('form.join-card button[type=submit]');
-  await clara.waitForFunction(() => /already taken/.test(document.querySelector('.join-card .error').textContent));
+  await clara.waitForFunction(() => /هذا الاسم مستخدم بالفعل/.test(document.querySelector('.join-card .error').textContent));
   await clara.$eval('form.join-card input', (i) => (i.value = ''));
   await joinAs(clara, 'Clara');
 
   // lobby
   await front(anna);
-  await anna.waitForFunction(() => /Players: 3/.test(document.getElementById('lobby-count').textContent));
-  assert.match(await text(anna), /Waiting for the host/);
+  await anna.waitForFunction(() => /اللاعبون: 3/.test(document.getElementById('lobby-count').textContent));
+  assert.match(await text(anna), /في انتظار المضيف/);
   assert.equal(await anna.$eval('#btn-exit', (b) => b.hidden), false);
   assert.equal(await anna.$eval('#btn-feedback', (b) => b.hidden), false);
 
@@ -140,7 +140,7 @@ test('three players play a whole quiz', { skip }, async () => {
   assert.match(await text(anna, '.qv-question'), /Capital of France/);
   await waitPhase(anna, 'answering');
   assert.equal(await anna.$$eval('.qv-answer', (a) => a.length), 3);
-  assert.match(await text(anna, '.qv-timer'), /^(2\d|30)s$/);
+  assert.match(await text(anna, '.qv-timer'), /^(2\d|30) ث$/);
 
   // the countdown really counts down (number and bar), also before and after answering
   const left1 = await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10));
@@ -151,7 +151,7 @@ test('three players play a whole quiz', { skip }, async () => {
   assert.ok(left2 <= left1 - 2, `timer ${left1} -> ${left2}`);
   assert.ok(bar2 < bar1, `bar ${bar1} -> ${bar2}`);
   await answer(anna, 'a');
-  await anna.waitForFunction(() => /Answer sent/.test(document.body.innerText));
+  await anna.waitForFunction(() => /تم إرسال إجابتك/.test(document.body.innerText));
   assert.equal(await anna.$$eval('.qv-answer:disabled', (a) => a.length), 3, 'cannot answer twice');
   const sent1 = await anna.$eval('.qv-timer', (n) => parseInt(n.textContent, 10));
   await sleep(1300);
@@ -161,36 +161,36 @@ test('three players play a whole quiz', { skip }, async () => {
 
   // reveal: result banner, marks, leaderboard
   await waitPhase(anna, 'reveal');
-  assert.match(await text(anna, '.result-banner'), /Correct!\s*\+10 points/);
+  assert.match(await text(anna, '.result-banner'), /إجابة صحيحة!\s*\+10 نقطة/);
   assert.equal(await anna.$$eval('.qv-answer.correct', (a) => a.length), 1);
   await waitPhase(ben, 'reveal');
-  assert.match(await text(ben, '.result-banner'), /Wrong/);
+  assert.match(await text(ben, '.result-banner'), /إجابة خاطئة/);
   assert.equal(await ben.$$eval('.qv-answer.wrong', (a) => a.length), 1);
   const rows = await ben.$$eval('.lb-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
   assert.equal(rows.length, 3);
-  assert.ok(rows.some((r) => /Ben \(You\)/.test(r)));
+  assert.ok(rows.some((r) => /Ben \(أنت\)/.test(r)));
   // the movement animation ends with the rows in rank order and the final rank numbers
   await ben.waitForFunction(() => document.querySelectorAll('.lb-row.flip').length === 0 && document.querySelector('.lb-row.me .lb-rank').textContent.trim().startsWith('3'), { timeout: 5000 });
-  const order = await ben.$$eval('.lb-row .lb-name', (n) => n.map((x) => x.textContent.replace(' (You)', '')));
+  const order = await ben.$$eval('.lb-row .lb-name', (n) => n.map((x) => x.textContent.replace(' (أنت)', '')));
   assert.equal(order[2], 'Ben');
 
   // question 2: select all that apply, submit button, partial credit
   await control(code, 'next');
   await waitPhase(anna, 'answering');
-  assert.match(await text(anna), /Select all that apply/);
+  assert.match(await text(anna), /اختر كل الإجابات الصحيحة/);
   assert.equal(await anna.$eval('.qv-submit', (b) => b.disabled), true);
   await answer(anna, 'a'); // only one of the two right answers... but anna must press submit
   await answer(ben, 'a', 'c');
   await answer(clara, 'b');
   await waitPhase(anna, 'reveal');
-  assert.match(await text(anna, '.result-banner'), /Partly correct\s*\+10 points/);
+  assert.match(await text(anna, '.result-banner'), /صحيحة جزئيًا\s*\+10 نقطة/);
   await waitPhase(ben, 'reveal');
-  assert.match(await text(ben, '.result-banner'), /Correct!\s*\+20 points/);
+  assert.match(await text(ben, '.result-banner'), /إجابة صحيحة!\s*\+20 نقطة/);
 
   // question 3 (true/false) and the end
   await control(code, 'next');
   await waitPhase(anna, 'answering');
-  assert.match(await text(anna, '.qv-answers'), /True[\s\S]*False/);
+  assert.match(await text(anna, '.qv-answers'), /صح[\s\S]*خطأ/);
   await answer(anna, 'true');
   await answer(ben, 'true');
   await answer(clara, 'true');
@@ -199,8 +199,8 @@ test('three players play a whole quiz', { skip }, async () => {
 
   await front(ben);
   await ben.waitForSelector('.final-card');
-  assert.match(await text(ben, '.final-card'), /Final results[\s\S]*Ben[\s\S]*75%/);
-  assert.match(await text(ben, '.final-card'), /number 1/);
+  assert.match(await text(ben, '.final-card'), /النتائج النهائية[\s\S]*Ben[\s\S]*75%/);
+  assert.match(await text(ben, '.final-card'), /ترتيبك 1/);
   await front(anna);
   await anna.waitForSelector('.final-card');
   assert.match(await text(anna, '.final-card'), /Anna[\s\S]*75%/); // 10 + 10 + 10 of 40
@@ -238,9 +238,9 @@ test('three players play a whole quiz', { skip }, async () => {
 
   // after the admin closed the session, the finished player still has PDF and feedback
   await admin('DELETE', `/api/admin/sessions/${code}`);
-  await anna.waitForFunction(() => /host closed/i.test(document.body.innerText));
+  await anna.waitForFunction(() => /أغلق المضيف هذا الاختبار/.test(document.body.innerText));
   await anna.reload();
-  await anna.waitForFunction(() => /host closed/i.test(document.body.innerText));
+  await anna.waitForFunction(() => /أغلق المضيف هذا الاختبار/.test(document.body.innerText));
   assert.ok((await anna.$$('.final-actions .btn')).length >= 2, 'PDF and feedback buttons are still there');
 });
 
@@ -264,10 +264,10 @@ test('a reloaded page resumes the same player; Exit removes the player', { skip 
   await control(code, 'start');
   await waitPhase(a, 'answering');
   await answer(a, 'a');
-  await a.waitForFunction(() => /Answer sent/.test(document.body.innerText));
+  await a.waitForFunction(() => /تم إرسال إجابتك/.test(document.body.innerText));
 
   await a.reload();
-  await a.waitForFunction(() => /Answer sent/.test(document.body.innerText), { timeout: 8000 });
+  await a.waitForFunction(() => /تم إرسال إجابتك/.test(document.body.innerText), { timeout: 8000 });
   assert.equal(await a.$('form.join-card'), null, 'no second join form');
   assert.equal([...session.players.values()].filter((p) => p.name === 'Resumer').length, 1);
 
@@ -306,16 +306,17 @@ test('Arabic quizzes are right-to-left with Arabic text', { skip }, async () => 
   assert.equal(await p.$eval('.final-card', (n) => getComputedStyle(n).direction), 'rtl');
 });
 
-test('German quizzes use German text', { skip }, async () => {
+test('German quizzes still show the Arabic, right-to-left player interface', { skip }, async () => {
   const { code } = await newSession('German Quiz');
   const p = await phone(`${base}/play/?s=${code}`, 'german');
   await p.waitForSelector('form.join-card input');
-  assert.match(await text(p), /Dein Name[\s\S]*Beitreten/);
+  assert.deepEqual(await p.evaluate(() => [document.documentElement.dir, document.documentElement.lang]), ['rtl', 'ar']);
+  assert.match(await text(p), /اسمك[\s\S]*انضمام/);
   await joinAs(p, 'Jörg');
-  assert.match(await text(p), /Warte darauf/);
+  assert.match(await text(p), /في انتظار المضيف/);
   await control(code, 'start');
   await waitPhase(p, 'answering');
-  assert.match(await text(p, '.qv-count'), /Frage 1 von 3/);
+  assert.match(await text(p, '.qv-count'), /السؤال 1 من 3/);
   await control(code, 'end');
 });
 
@@ -326,7 +327,7 @@ test('a quiz that already ended cannot be joined', { skip }, async () => {
   await control(code, 'start');
   await control(code, 'end');
   const p = await phone(`${base}/play/?s=${code}`, 'late');
-  await p.waitForFunction(() => /already ended/.test(document.body.innerText));
+  await p.waitForFunction(() => /انتهى هذا الاختبار بالفعل/.test(document.body.innerText));
   assert.equal(await p.$('form.join-card'), null);
 });
 

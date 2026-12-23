@@ -26,7 +26,7 @@ function readFile(fileName) {
   try {
     return JSON.parse(text);
   } catch {
-    throw httpError(422, 'This quiz file is damaged and cannot be read.', 'damaged');
+    throw httpError(422, 'ملف هذا الاختبار تالف ولا يمكن قراءته.', 'damaged');
   }
 }
 
@@ -51,7 +51,7 @@ function list() {
 
 function get(name) {
   const found = findExisting(files.sanitizeName(name));
-  if (!found) throw httpError(404, 'Quiz not found.', 'not_found');
+  if (!found) throw httpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
   return readFile(found.fileName);
 }
 
@@ -60,7 +60,7 @@ function write(template) {
 }
 
 function create(template) {
-  if (findExisting(template.title)) throw httpError(409, `A quiz called "${template.title}" already exists.`, 'exists');
+  if (findExisting(template.title)) throw httpError(409, `يوجد اختبار باسم «${template.title}» بالفعل.`, 'exists');
   const now = new Date().toISOString();
   const saved = { ...template, createdAt: now, updatedAt: now };
   write(saved);
@@ -70,10 +70,10 @@ function create(template) {
 // Saves over an existing quiz. If the title changed, the file is renamed.
 function save(name, template) {
   const old = findExisting(files.sanitizeName(name));
-  if (!old) throw httpError(404, 'Quiz not found.', 'not_found');
+  if (!old) throw httpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
 
   const clash = findExisting(template.title);
-  if (clash && clash.fileName !== old.fileName) throw httpError(409, `A quiz called "${template.title}" already exists.`, 'exists');
+  if (clash && clash.fileName !== old.fileName) throw httpError(409, `يوجد اختبار باسم «${template.title}» بالفعل.`, 'exists');
 
   let createdAt;
   try {
@@ -94,7 +94,7 @@ function save(name, template) {
 
 function remove(name) {
   const found = findExisting(files.sanitizeName(name));
-  if (!found) throw httpError(404, 'Quiz not found.', 'not_found');
+  if (!found) throw httpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
   let removed = null;
   try {
     removed = readFile(found.fileName);
@@ -108,8 +108,8 @@ function remove(name) {
 function duplicate(name) {
   const source = get(name);
   const base = source.title.slice(0, 80);
-  let title = `${base} (copy)`;
-  for (let n = 2; findExisting(title); n++) title = `${base} (copy ${n})`;
+  let title = `${base} (نسخة)`;
+  for (let n = 2; findExisting(title); n++) title = `${base} (نسخة ${n})`;
   return create({ ...source, title, createdAt: undefined, updatedAt: undefined });
 }
 

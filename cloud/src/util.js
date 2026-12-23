@@ -39,12 +39,12 @@ const stamp = (ms) => {
 
 async function readJson(request, maxBytes = 2_000_000) {
   const text = await request.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'The request is too large.');
+  if (text.length > maxBytes) throw new HttpError(413, 'الطلب كبير جدًا.');
   if (!text) return {};
   try {
     return JSON.parse(text);
   } catch {
-    throw new HttpError(400, 'The request is not valid JSON.');
+    throw new HttpError(400, 'صيغة الطلب غير صالحة.');
   }
 }
 

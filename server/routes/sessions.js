@@ -17,7 +17,7 @@ function createSessionsRouter({ manager, getPublicBaseUrl }) {
   router.post('/', (req, res) => {
     const quiz = req.body && req.body.quiz;
     if (typeof quiz !== 'string' || !quiz.trim()) {
-      const err = new Error('Choose a quiz.');
+      const err = new Error('اختر اختبارًا.');
       err.status = 400;
       throw err;
     }

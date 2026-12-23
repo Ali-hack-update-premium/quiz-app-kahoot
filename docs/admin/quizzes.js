@@ -31,7 +31,7 @@
       button.disabled = true;
       try {
         const session = await api('POST', '/api/admin/sessions', { quiz: quiz.name });
-        location.href = `/quiz-app/admin/session.html?code=${enc(session.code)}`;
+        location.href = `/quiz-app-kahoot/admin/session.html?code=${enc(session.code)}`;
       } catch (err) {
         button.disabled = false;
         throw err;
@@ -51,7 +51,7 @@
         script.onerror = () => {
           pdfCode = null;
           script.remove();
-          reject(new Error('The PDF could not be created. Check your connection and try again.'));
+          reject(new Error('تعذّر إنشاء ملف PDF. تحقق من اتصالك وحاول مرة أخرى.'));
         };
         document.head.append(script);
       });
@@ -72,7 +72,7 @@
       if (!window.QUIZ_CLOUD) return saveFile(`${BASE}/${enc(quiz.name)}/answers.pdf`, '');
       const label = button.textContent;
       button.disabled = true;
-      button.textContent = 'Preparing PDF…';
+      button.textContent = 'جارٍ تجهيز ملف PDF…';
       try {
         const [solved, brand] = await Promise.all([api('GET', `${BASE}/${enc(quiz.name)}/player-view`), window.brandReady, loadPdfCode()]);
         const { blob, fileName } = await window.QuizPdf.make(window.QuizPdf.answerKey(solved), { base: window.QUIZ_CLOUD.base, brand: brand || {} });
@@ -91,11 +91,11 @@
     const actions = [];
     if (!damaged) {
       actions.push(
-        el('button', { class: 'btn small', type: 'button', title: 'Open a live session with this quiz', onclick: (event) => startSession(quiz, event.currentTarget) }, '▶ Start session'),
-        el('a', { class: 'btn secondary small', href: `/quiz-app/admin/designer.html?name=${enc(quiz.name)}` }, 'Edit'),
-        el('a', { class: 'btn secondary small', href: `/quiz-app/preview/?quiz=${enc(quiz.name)}`, target: '_blank', rel: 'noopener' }, 'Preview'),
-        el('button', { class: 'btn secondary small', type: 'button', title: 'Download the questions with the correct answers', onclick: (event) => downloadAnswers(quiz, event.currentTarget) }, 'Answers PDF'),
-        el('button', { class: 'btn secondary small', type: 'button', onclick: () => run(async () => { await api('POST', `${BASE}/${enc(quiz.name)}/duplicate`); await load(); }) }, 'Duplicate')
+        el('button', { class: 'btn small', type: 'button', title: 'افتح جلسة مباشرة بهذا الاختبار', onclick: (event) => startSession(quiz, event.currentTarget) }, '▶ بدء الجلسة'),
+        el('a', { class: 'btn secondary small', href: `/quiz-app-kahoot/admin/designer.html?name=${enc(quiz.name)}` }, 'تعديل'),
+        el('a', { class: 'btn secondary small', href: `/quiz-app-kahoot/preview/?quiz=${enc(quiz.name)}`, target: '_blank', rel: 'noopener' }, 'معاينة'),
+        el('button', { class: 'btn secondary small', type: 'button', title: 'تنزيل الأسئلة مع الإجابات الصحيحة', onclick: (event) => downloadAnswers(quiz, event.currentTarget) }, 'PDF الإجابات'),
+        el('button', { class: 'btn secondary small', type: 'button', onclick: () => run(async () => { await api('POST', `${BASE}/${enc(quiz.name)}/duplicate`); await load(); }) }, 'نسخ')
       );
     }
     actions.push(
@@ -106,19 +106,19 @@
           type: 'button',
           onclick: () =>
             run(async () => {
-              if (!confirm(`Delete the quiz “${quiz.name}”? This cannot be undone.`)) return;
+              if (!confirm(`هل تريد حذف اختبار «${quiz.name}»؟ لا يمكن التراجع عن ذلك.`)) return;
               await api('DELETE', `${BASE}/${enc(quiz.name)}`);
               await load();
             }),
         },
-        'Delete'
+        'حذف'
       )
     );
 
     return el(
       'tr',
       {},
-      el('td', {}, damaged ? el('span', {}, quiz.name, ' ', el('span', { class: 'badge bad', title: 'The file cannot be read' }, 'Damaged file')) : el('a', { href: `/quiz-app/admin/designer.html?name=${enc(quiz.name)}` }, quiz.name)),
+      el('td', {}, damaged ? el('span', {}, quiz.name, ' ', el('span', { class: 'badge bad', title: 'تعذّر قراءة الملف' }, 'ملف تالف')) : el('a', { href: `/quiz-app-kahoot/admin/designer.html?name=${enc(quiz.name)}` }, quiz.name)),
       el('td', {}, damaged ? '' : LANGUAGE_NAMES[quiz.language] || quiz.language || ''),
       el('td', {}, damaged ? '' : String(quiz.questionCount)),
       el('td', { class: 'hide-narrow muted' }, formatDate(quiz.modifiedAt)),

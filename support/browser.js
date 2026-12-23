@@ -25,7 +25,7 @@ async function launch() {
   return puppeteer.launch({
     executablePath,
     headless: true,
-    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1280,900'],
+    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1280,900', '--lang=en-US'],
     defaultViewport: { width: 1280, height: 900 },
   });
 }

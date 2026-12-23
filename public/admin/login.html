@@ -1,26 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Login</title>
+  <title>دخول المشرف</title>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <style>
-    body { display: grid; place-items: center; }
-    form.card { width: min(380px, 92vw); display: grid; gap: 16px; padding: 32px; }
-    h1 { margin: 0; font-size: 1.3rem; text-align: center; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-color: var(--accent);
+      background-image:
+        radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--gold) 40%, transparent) 0 110px, transparent 111px),
+        radial-gradient(circle at 86% 82%, color-mix(in srgb, var(--answer-2) 55%, transparent) 0 150px, transparent 151px),
+        radial-gradient(circle at 78% 12%, color-mix(in srgb, var(--answer-1) 45%, transparent) 0 90px, transparent 91px),
+        linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--answer-2)));
+    }
+    form.card {
+      width: min(400px, 92vw);
+      display: grid;
+      gap: 18px;
+      padding: 34px 30px;
+      border: 0;
+      border-radius: calc(var(--radius) * 1.3);
+      box-shadow: 0 10px 0 color-mix(in srgb, var(--accent) 35%, transparent), 0 30px 60px color-mix(in srgb, black 30%, transparent);
+    }
+    .brand-logo { height: 72px; }
+    h1 { margin: 0; font-size: 1.6rem; text-align: center; }
+    .tagline { margin: -8px 0 0; text-align: center; color: var(--muted); font-weight: 600; }
+    input { width: 100%; font-size: 1.1rem; text-align: center; }
+    #submit {
+      width: 100%;
+      font-size: 1.1rem;
+      color: var(--accent);
+      background: var(--gold);
+      box-shadow: 0 5px 0 color-mix(in srgb, var(--gold) 62%, black);
+    }
+    #submit:hover:not(:disabled) { box-shadow: 0 6px 0 color-mix(in srgb, var(--gold) 62%, black); }
+    #submit:active:not(:disabled) { box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 62%, black); }
   </style>
 </head>
 <body>
   <form class="card" id="form">
     <img class="brand-logo" data-brand-logo alt="" hidden>
-    <h1>Admin Login</h1>
-    <label class="field">Password
+    <h1>دخول المشرف</h1>
+    <p class="tagline" data-brand-tagline hidden></p>
+    <label class="field">كلمة المرور
       <input id="password" type="password" autocomplete="current-password" autofocus required>
     </label>
     <p class="error" id="error" role="alert"></p>
-    <button class="btn" id="submit" type="submit">Log in</button>
+    <button class="btn" id="submit" type="submit">تسجيل الدخول</button>
   </form>
   <script src="/shared/brand.js"></script>
   <script>
@@ -39,9 +70,9 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) { location.href = '/admin/'; return; }
-        err.textContent = data.error || 'Login failed';
+        err.textContent = data.error || 'فشل تسجيل الدخول';
       } catch {
-        err.textContent = 'Could not reach the server';
+        err.textContent = 'تعذّر الوصول إلى الخادم';
       } finally {
         btn.disabled = false;
       }

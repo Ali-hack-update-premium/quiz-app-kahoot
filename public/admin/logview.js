@@ -23,7 +23,7 @@
       $('empty').hidden = items.length > 0;
       $('empty').textContent = query ? options.noMatchText : options.emptyText;
       $('more').hidden = items.length >= total;
-      $('total').textContent = total ? `· ${items.length} of ${total} shown` : '';
+      $('total').textContent = total ? `· يظهر ${items.length} من ${total}` : '';
     }
 
     async function load({ append = false } = {}) {

@@ -4,7 +4,7 @@
   const { api, el, formatDate, renderHeader } = window.Admin;
   const enc = encodeURIComponent;
   const $ = (id) => document.getElementById(id);
-  const PHASES = { lobby: 'Waiting for players', intro: 'Running', answering: 'Running', reveal: 'Running', finished: 'Finished' };
+  const PHASES = { lobby: 'بانتظار اللاعبين', intro: 'جارية', answering: 'جارية', reveal: 'جارية', finished: 'منتهية' };
 
   function message(text) {
     $('message').textContent = text || '';
@@ -19,7 +19,7 @@
         el(
           'tr',
           {},
-          el('td', {}, el('a', { href: `/quiz-app/admin/session.html?code=${enc(s.code)}` }, s.quizTitle)),
+          el('td', {}, el('a', { href: `/quiz-app-kahoot/admin/session.html?code=${enc(s.code)}` }, s.quizTitle)),
           el('td', {}, el('strong', {}, s.code)),
           el('td', { class: 'muted' }, formatDate(s.createdAt)),
           el('td', {}, el('span', { class: `badge${s.phase === 'finished' ? '' : ' live-badge'}` }, PHASES[s.phase] || s.phase)),
@@ -30,14 +30,14 @@
             el(
               'div',
               { class: 'row-actions' },
-              el('a', { class: 'btn small', href: `/quiz-app/admin/session.html?code=${enc(s.code)}` }, 'Open'),
+              el('a', { class: 'btn small', href: `/quiz-app-kahoot/admin/session.html?code=${enc(s.code)}` }, 'فتح'),
               el(
                 'button',
                 {
                   class: 'btn secondary small danger',
                   type: 'button',
                   onclick: async () => {
-                    if (!confirm(`Close the session “${s.quizTitle}” (${s.code})? Players are sent away.`)) return;
+                    if (!confirm(`هل تريد إغلاق جلسة «${s.quizTitle}» (${s.code})؟ سيتم إنهاء جلسة اللاعبين.`)) return;
                     try {
                       await api('DELETE', `/api/admin/sessions/${enc(s.code)}`);
                       await load();
@@ -46,7 +46,7 @@
                     }
                   },
                 },
-                'Close'
+                'إغلاق'
               )
             )
           )
@@ -63,11 +63,11 @@
         el(
           'tr',
           {},
-          el('td', {}, el('a', { href: `/quiz-app/admin/session-result.html?name=${enc(s.sessionName)}` }, s.quizTitle)),
+          el('td', {}, el('a', { href: `/quiz-app-kahoot/admin/session-result.html?name=${enc(s.sessionName)}` }, s.quizTitle)),
           el('td', { class: 'muted' }, formatDate(s.startedAt)),
           el('td', { class: 'hide-narrow muted' }, formatDate(s.endedAt)),
           el('td', {}, String(s.playerCount)),
-          el('td', {}, el('div', { class: 'row-actions' }, el('a', { class: 'btn secondary small', href: `/quiz-app/admin/session-result.html?name=${enc(s.sessionName)}` }, 'Results')))
+          el('td', {}, el('div', { class: 'row-actions' }, el('a', { class: 'btn secondary small', href: `/quiz-app-kahoot/admin/session-result.html?name=${enc(s.sessionName)}` }, 'النتائج')))
         )
       )
     );
@@ -86,7 +86,7 @@
     message(err.message);
   });
   // The list of open sessions follows the server, and the saved list is refreshed when a session was saved or closed.
-  const socket = window.io('/quiz-app/admin');
+  const socket = window.io('/quiz-app-kahoot/admin');
   socket.on('sessions', (list) => {
     drawActive(list.map((s) => ({ ...s })));
     api('GET', '/api/admin/sessions/history').then((h) => drawHistory(h.sessions)).catch(() => {});

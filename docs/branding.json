@@ -1,19 +1,19 @@
 {
-  "appName": "Korani Quiz",
-  "tagline": "",
-  "logo": "/quiz-app/assets/logo.png",
-  "favicon": "/quiz-app/assets/favicon.png",
-  "defaultBackground": "/quiz-app/assets/default-bg.jpg",
+  "appName": "اختبار قرآني",
+  "tagline": "العب. تعلّم. اربح!",
+  "logo": "/quiz-app-kahoot/assets/logo.png",
+  "favicon": "/quiz-app-kahoot/assets/favicon.png",
+  "defaultBackground": "/quiz-app-kahoot/assets/default-bg.jpg",
   "theme": "light",
   "answerColors": [
-    "#2457b8",
-    "#a37a2c",
-    "#1f7a78",
-    "#8e2f4f"
+    "#e21b3c",
+    "#1368ce",
+    "#d89e00",
+    "#26890c"
   ],
   "fonts": {
     "latin": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
     "arabic": "\"Noto Naskh Arabic\", \"Segoe UI\", Tahoma, Arial, sans-serif"
   },
-  "accent": "#1e326e"
+  "accent": "#46178f"
 }

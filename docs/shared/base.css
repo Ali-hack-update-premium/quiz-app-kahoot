@@ -1,4 +1,4 @@
-/* Shared building blocks for every page. All colors, fonts and the corner radius come from
+/* Shared building blocks and motion for every page. All colors, fonts and corner radius come from
    /theme.css, which is generated from branding.json. Do not hard-code colors in pages. */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -6,56 +6,90 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background-color: var(--bg);
+  /* soft, playful color spots in the corners of every page */
+  background-image:
+    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--answer-1) 9%, transparent) 0 130px, transparent 131px),
+    radial-gradient(circle at 94% 14%, color-mix(in srgb, var(--gold) 14%, transparent) 0 100px, transparent 101px),
+    radial-gradient(circle at 82% 94%, color-mix(in srgb, var(--answer-2) 9%, transparent) 0 150px, transparent 151px),
+    radial-gradient(circle at 4% 90%, color-mix(in srgb, var(--answer-4) 8%, transparent) 0 120px, transparent 121px);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 html[dir="rtl"] body, :lang(ar) body { font-family: var(--font-arabic), var(--font-latin); }
 
-h1, h2, h3 { line-height: 1.25; }
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+h1, h2, h3 { line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
 .muted { color: var(--muted); }
 
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 2px solid color-mix(in srgb, var(--border) 75%, transparent);
   border-radius: var(--radius);
   padding: 24px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 8px 0 color-mix(in srgb, var(--accent) 8%, transparent),
+    0 18px 40px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .brand-logo { height: 56px; width: auto; justify-self: center; }
 .brand-logo.small { height: 36px; }
 
-label.field { display: grid; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+label.field { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
 
 input, select, textarea {
-  padding: 12px 14px;
+  padding: 13px 16px;
   font: inherit;
+  font-weight: 600;
   color: var(--text);
-  background: transparent;
-  border: 1px solid var(--muted);
-  border-radius: calc(var(--radius) * 0.7);
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: calc(var(--radius) * 0.65);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 select { color-scheme: light dark; }
 select option { background: var(--card); color: var(--text); }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
 
 .btn {
-  padding: 12px 18px;
+  --btn-shadow: color-mix(in srgb, var(--accent) 55%, black);
+  padding: 13px 22px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   color: var(--accent-text);
   background: var(--accent);
   border: 0;
-  border-radius: calc(var(--radius) * 0.7);
+  border-radius: 999px;
   cursor: pointer;
+  box-shadow: 0 5px 0 var(--btn-shadow);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-.btn:disabled { opacity: 0.6; cursor: wait; }
-.btn:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--gold); }
-.btn.secondary { color: var(--text); background: transparent; border: 1px solid var(--muted); font-weight: 400; padding: 8px 14px; }
+.btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); box-shadow: 0 6px 0 var(--btn-shadow); }
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-shadow); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: 0 3px 0 var(--btn-shadow); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.btn.secondary {
+  --btn-shadow: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  font-weight: 700;
+  padding: 10px 18px;
+}
+.btn.danger { --btn-shadow: color-mix(in srgb, var(--error) 45%, black); color: var(--error); background: transparent; border-color: var(--error); }
 
-.error { color: var(--error); font-size: 0.9rem; min-height: 1.2em; margin: 0; text-align: center; }
+.error { color: var(--error); font-size: 0.9rem; min-height: 1.2em; margin: 0; text-align: center; font-weight: 700; }
 .success { color: var(--success); }
 
 /* Pages that show a quiz background (player pages) use this wrapper. */
@@ -67,3 +101,44 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); bo
   background-position: center;
 }
 .with-background > .shade { min-height: 100vh; background: var(--overlay); }
+
+/* Unified entrance and feedback animations across login, admin, player, preview and reports. */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes item-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes soft-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+body { animation: page-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+main.page > *, .screen > *, .qv, form.card, .join-card, .card {
+  animation: item-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+main.page > *:nth-child(2), .screen > *:nth-child(2) { animation-delay: 0.06s; }
+main.page > *:nth-child(3), .screen > *:nth-child(3) { animation-delay: 0.12s; }
+table.list tbody tr, ul.log > li, ul.players > li, .lb-row, .qv-answer, .chip, .swatch {
+  animation: item-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+table.list tbody tr:nth-child(2n), ul.log > li:nth-child(2n), ul.players > li:nth-child(2n), .lb-row:nth-child(2n), .qv-answer:nth-child(2n), .chip:nth-child(2n) { animation-delay: 0.06s; }
+.app-header { animation: item-enter 0.28s ease-out both; }
+.brand-logo { transition: transform 0.18s ease, filter 0.18s ease; }
+.brand-logo:hover { transform: translateY(-2px) rotate(-1deg); filter: brightness(1.04); }
+.badge, .banner, .error, .success { animation: item-enter 0.25s ease-out both; }
+input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, background 0.15s ease; }
+input:hover, select:hover, textarea:hover { transform: translateY(-1px); }
+.card, .join-card, .qv-question, .qv-answer, .lb-row, table.list tbody tr { -webkit-tap-highlight-color: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

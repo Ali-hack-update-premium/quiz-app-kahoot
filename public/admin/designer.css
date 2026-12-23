@@ -22,20 +22,21 @@
 
 #questions { display: grid; gap: 12px; }
 
-.q-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.q-card.open { border-color: var(--accent); }
+.q-card { background: var(--card); border: 2px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: var(--radius); overflow: hidden; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 8%, transparent); }
+.q-card.open { border-color: var(--accent); box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 25%, transparent); }
 .q-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
 .q-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .q-num {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  font-weight: 700;
+  width: 30px;
+  height: 30px;
+  font-weight: 900;
   color: var(--accent-text);
   background: var(--accent);
   border-radius: 50%;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 55%, black);
 }
 .q-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-meta { flex: none; font-size: 0.85rem; }
@@ -80,9 +81,9 @@
   gap: 14px;
   align-items: center;
   justify-content: flex-end;
-  padding: 10px 24px;
+  padding: 12px 24px;
   background: var(--card);
-  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 24px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .save-bar #status { margin-inline-end: auto; }
 #status.unsaved { color: var(--error); }

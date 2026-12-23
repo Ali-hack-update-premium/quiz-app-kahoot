@@ -5,9 +5,9 @@
 
   function render(e) {
     const body = el('div', { class: 'log-body' });
-    if (e.details) body.append(el('h4', {}, 'Details'), el('pre', {}, e.details));
-    if (e.stack) body.append(el('h4', {}, 'Stack trace'), el('pre', {}, e.stack));
-    if (!e.details && !e.stack) body.append(el('p', { class: 'muted' }, 'No more details were recorded.'));
+    if (e.details) body.append(el('h4', {}, 'التفاصيل'), el('pre', {}, e.details));
+    if (e.stack) body.append(el('h4', {}, 'تتبّع الخطأ'), el('pre', {}, e.stack));
+    if (!e.details && !e.stack) body.append(el('p', { class: 'muted' }, 'لم تُسجَّل تفاصيل إضافية.'));
     return el(
       'li',
       {},
@@ -20,5 +20,5 @@
     );
   }
 
-  window.LogView({ nav: 'errors', endpoint: '/api/admin/logs/errors', key: 'errors', render, emptyText: 'No errors have been logged. 🎉', noMatchText: 'No error matches your search.' });
+  window.LogView({ nav: 'errors', endpoint: '/api/admin/logs/errors', key: 'errors', render, emptyText: 'لم تُسجَّل أي أخطاء. 🎉', noMatchText: 'لا يوجد خطأ يطابق بحثك.' });
 })();

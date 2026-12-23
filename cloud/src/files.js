@@ -33,15 +33,15 @@ async function upload(request, kind) {
   try {
     form = await request.formData();
   } catch {
-    throw new HttpError(400, 'Upload failed. Send exactly one file in the "file" field.');
+    throw new HttpError(400, 'فشل الرفع. أرسل ملفًا واحدًا فقط في الحقل "file".');
   }
   const file = form.get('file');
-  if (!file || typeof file === 'string') throw new HttpError(400, kind === 'video' ? 'Choose a video file to upload.' : 'Choose an image file to upload.');
+  if (!file || typeof file === 'string') throw new HttpError(400, kind === 'video' ? 'اختر ملف فيديو لرفعه.' : 'اختر ملف صورة لرفعه.');
   const limit = kind === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
-  if (file.size > limit) throw new HttpError(413, kind === 'video' ? 'The video is too large. The maximum size is 40 MB.' : 'The image is too large. The maximum size is 5 MB.');
+  if (file.size > limit) throw new HttpError(413, kind === 'video' ? 'الفيديو كبير جدًا. الحد الأقصى 40 ميغابايت.' : 'الصورة كبيرة جدًا. الحد الأقصى 5 ميغابايت.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = (kind === 'video' ? detectVideo : detectImage)(bytes);
-  if (!type) throw new HttpError(400, kind === 'video' ? 'Only MP4 or WebM videos are allowed.' : 'Only JPG, PNG or WebP images are allowed.');
+  if (!type) throw new HttpError(400, kind === 'video' ? 'يُسمح فقط بفيديوهات MP4 أو WebM.' : 'يُسمح فقط بصور JPG أو PNG أو WebP.');
   const name = `${randomHex(12)}.${type}`;
   await db.storagePut(name, bytes, TYPES[type]);
   return name;

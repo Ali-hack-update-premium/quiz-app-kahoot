@@ -134,6 +134,18 @@ Players must be able to reach your computer. There are three situations:
 - If the link shows the wrong address (for example from a VPN or a virtual network card), set it in `config.json`: `"publicHost": "192.168.1.20"`.
 - Test from a phone first: open `http://<computer address>:3000/play/` in the phone's browser.
 
+### Kahoot-style look (this fork)
+
+The interface was redesigned to feel like Kahoot:
+
+- Deep purple game shell, gold accents and bold rounded "pop" buttons (`branding.json`, `public/shared/base.css`).
+- Answer tiles in the four Kahoot colors (red ▲, blue ◆, yellow ●, green ■), with a gold countdown ring and a gradient time bar (`public/shared/question-view.css`).
+- Player phones get a purple-washed background, a playful white join card, emoji results banner and gold/highlighted leaderboard rows (`public/play/play.css`).
+- The host big screen and admin pages use the same purple/gold theme (`public/admin/admin.css`, `public/admin/session.css`).
+- A new default background image (`public/assets/default-bg.jpg`).
+
+On this Windows PC `better-sqlite3` has no prebuilt binary for Node 24 and no C++ compiler is installed, so a portable Node 22 runtime is bundled one folder up (`../node22-runtime`) together with a matching `node_modules/better-sqlite3` build. Double-click `run-kahoot.cmd` (or put `..\node22-runtime` first in `PATH` and run `npm start` with Node 22) to start the app.
+
 ### Admin password
 
 - Chosen with `npm run setup`; only a salted hash is stored in `config.json`. To change it, run `npm run setup` again (your quizzes and results stay).

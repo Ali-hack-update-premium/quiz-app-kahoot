@@ -59,7 +59,7 @@ class SessionManager extends EventEmitter {
   }
 
   create(templateName) {
-    if (this.sessions.size >= this.maxActive) throw httpError(429, 'Too many open sessions. Close one first.', 'too_many_sessions');
+    if (this.sessions.size >= this.maxActive) throw httpError(429, 'جلسات مفتوحة كثيرة. أغلق واحدة أولًا.', 'too_many_sessions');
     const template = store.get(templateName); // 404 when missing, 422 when damaged
     const code = this.#newCode();
     const session = new Session({
@@ -84,7 +84,7 @@ class SessionManager extends EventEmitter {
 
   require(code) {
     const s = this.get(code);
-    if (!s) throw httpError(404, 'Session not found.', 'no_session');
+    if (!s) throw httpError(404, 'لم يتم العثور على الجلسة.', 'no_session');
     return s;
   }
 
@@ -186,13 +186,13 @@ class SessionManager extends EventEmitter {
     try {
       text = files.readText('sessions', fileName);
     } catch (err) {
-      if (err.code === 'ENOENT' || err.status === 400) throw httpError(404, 'Saved session not found.', 'no_result');
+      if (err.code === 'ENOENT' || err.status === 400) throw httpError(404, 'لم يتم العثور على الجلسة المحفوظة.', 'no_result');
       throw err;
     }
     try {
       return JSON.parse(text);
     } catch {
-      throw httpError(422, 'This session file is damaged and cannot be read.', 'damaged');
+      throw httpError(422, 'ملف هذه الجلسة تالف ولا يمكن قراءته.', 'damaged');
     }
   }
 }

@@ -27,14 +27,14 @@
   function markDirty() {
     dirty = true;
     const status = $('status');
-    status.textContent = 'Unsaved changes';
+    status.textContent = 'تغييرات غير محفوظة';
     status.classList.add('unsaved');
   }
 
   function markSaved() {
     dirty = false;
     const status = $('status');
-    status.textContent = `Saved at ${window.DateTime.time(new Date())}`;
+    status.textContent = `حُفظ في ${window.DateTime.time(new Date())}`;
     status.classList.remove('unsaved');
   }
 
@@ -54,7 +54,7 @@
         return el('li', {}, question ? el('button', { type: 'button', onclick: () => openQuestion(question - 1) }, message) : message);
       })
     );
-    $('errors-title').textContent = title || 'Please fix the following:';
+    $('errors-title').textContent = title || 'يرجى تصحيح ما يلي:';
     $('errors').hidden = false;
     $('errors').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -126,16 +126,16 @@
       },
       el('span', { class: 'q-num' }, String(i + 1)),
       el('span', { class: 'badge' }, M.TYPE_LABELS[q.type] || q.type),
-      el('span', { class: 'q-summary' }, htmlToText(q.text) || 'New question'),
-      problems.length ? el('span', { class: 'badge bad', title: problems.join('\n') }, 'Incomplete') : null,
-      el('span', { class: 'q-meta' }, q.type === 'info' ? 'no score' : M.UNSCORED.includes(q.type) ? `${q.timeLimitSec}s · no score` : `${q.timeLimitSec}s · ${q.weight} pts`),
+      el('span', { class: 'q-summary' }, htmlToText(q.text) || 'سؤال جديد'),
+      problems.length ? el('span', { class: 'badge bad', title: problems.join('\n') }, 'غير مكتمل') : null,
+      el('span', { class: 'q-meta' }, q.type === 'info' ? 'بدون نقاط' : M.UNSCORED.includes(q.type) ? `${q.timeLimitSec} ث · بدون نقاط` : `${q.timeLimitSec} ث · ${q.weight} نقطة`),
       el(
         'span',
         { class: 'q-tools' },
-        tool('↑', 'Move up', () => moveQuestion(i, i - 1), i === 0),
-        tool('↓', 'Move down', () => moveQuestion(i, i + 1), i === last),
-        tool('⧉', 'Duplicate question', () => duplicateQuestion(i), quiz.questions.length >= M.LIMITS.questions),
-        tool('✕', 'Delete question', () => deleteQuestion(i), quiz.questions.length <= 1)
+        tool('↑', 'تحريك لأعلى', () => moveQuestion(i, i - 1), i === 0),
+        tool('↓', 'تحريك لأسفل', () => moveQuestion(i, i + 1), i === last),
+        tool('⧉', 'نسخ السؤال', () => duplicateQuestion(i), quiz.questions.length >= M.LIMITS.questions),
+        tool('✕', 'حذف السؤال', () => deleteQuestion(i), quiz.questions.length <= 1)
       )
     );
   }
@@ -144,7 +144,7 @@
     const card = cards[i];
     if (!card) return;
     card.querySelector('.q-head').replaceWith(buildHeader(quiz.questions[i], i));
-    $('weight-total').textContent = `Total weight: ${M.totalWeight(quiz)}`;
+    $('weight-total').textContent = `مجموع الأوزان: ${M.totalWeight(quiz)}`;
   }
 
   function update(i, q, { rerender = true } = {}) {
@@ -168,8 +168,8 @@
   // ---------- pictures
 
   async function uploadPicture(file) {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return void showErrors(['Choose a JPG, PNG or WebP image.']);
-    if (file.size > MAX_IMAGE_BYTES) return void showErrors(['The image is too large. The maximum size is 5 MB.']);
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return void showErrors(['اختر صورة JPG أو PNG أو WebP.']);
+    if (file.size > MAX_IMAGE_BYTES) return void showErrors(['الصورة كبيرة جدًا. الحد الأقصى 5 ميغابايت.']);
     const form = new FormData();
     form.append('file', file);
     try {
@@ -183,8 +183,8 @@
   }
 
   async function uploadVideo(file) {
-    if (!/^video\/(mp4|webm)$/.test(file.type)) return void showErrors(['Choose an MP4 or WebM video.']);
-    if (file.size > MAX_VIDEO_BYTES) return void showErrors(['The video is too large. The maximum size is 40 MB.']);
+    if (!/^video\/(mp4|webm)$/.test(file.type)) return void showErrors(['اختر فيديو MP4 أو WebM.']);
+    if (file.size > MAX_VIDEO_BYTES) return void showErrors(['الفيديو كبير جدًا. الحد الأقصى 40 ميغابايت.']);
     const form = new FormData();
     form.append('file', file);
     try {
@@ -205,7 +205,7 @@
       const chosen = input.files[0];
       input.value = '';
       if (!chosen) return;
-      status.textContent = 'Uploading…';
+      status.textContent = 'جارٍ الرفع…';
       const name = await uploadVideo(chosen);
       status.textContent = '';
       if (name) onSet(name);
@@ -214,8 +214,8 @@
       'div',
       { class: 'picture-field video-field' },
       file ? el('video', { class: 'video-thumb', src: `/backgrounds/${file}`, controls: true, preload: 'metadata', muted: true }) : null,
-      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? 'Change video' : '+ video for the question (MP4 or WebM, up to 40 MB)'),
-      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': 'Remove video', onclick: () => onSet(null) }, '✕') : null,
+      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? 'تغيير الفيديو' : '+ فيديو للسؤال (MP4 أو WebM، حتى 40 ميغابايت)'),
+      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': 'إزالة الفيديو', onclick: () => onSet(null) }, '✕') : null,
       status,
       input
     );
@@ -235,8 +235,8 @@
       'div',
       { class: `picture-field${small ? ' small' : ''}` },
       file ? el('img', { class: 'picture-thumb', src: `/backgrounds/${file}`, alt: '' }) : null,
-      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? `Change ${label}` : `+ ${label}`),
-      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove ${label}`, onclick: () => onSet(null) }, '✕') : null,
+      el('button', { class: 'btn secondary small', type: 'button', onclick: () => input.click() }, file ? `تغيير ${label}` : `+ ${label}`),
+      file ? el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `إزالة ${label}`, onclick: () => onSet(null) }, '✕') : null,
       input
     );
   }
@@ -259,10 +259,10 @@
             'div',
             { class: 'list-row' },
             plainInput(v, { placeholder, label: `${label} ${k + 1}`, onInput: (text) => { list[k] = text; onChange(list.slice()); } }),
-            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove ${label} ${k + 1}`, disabled: list.length <= min, onclick: () => { list.splice(k, 1); onChange(list.slice()); draw(list); } }, '✕')
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `إزالة ${label} ${k + 1}`, disabled: list.length <= min, onclick: () => { list.splice(k, 1); onChange(list.slice()); draw(list); } }, '✕')
           )
         ),
-        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: list.length >= max, onclick: () => { list.push(''); onChange(list.slice()); draw(list); } }, '+ Add another accepted answer'))
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: list.length >= max, onclick: () => { list.push(''); onChange(list.slice()); draw(list); } }, '+ إضافة إجابة مقبولة أخرى'))
       );
     };
     draw((values && values.length ? values : ['']).slice());
@@ -281,7 +281,7 @@
       return el(
         'div',
         {},
-        el('span', { class: 'field-label' }, 'Correct answer (players see these words in the quiz language)'),
+        el('span', { class: 'field-label' }, 'الإجابة الصحيحة (يرى اللاعبون هاتين الكلمتين بلغة الاختبار)'),
         el(
           'div',
           { class: 'tf-choice' },
@@ -295,8 +295,8 @@
       return el(
         'div',
         { class: 'answers' },
-        el('span', { class: 'field-label' }, 'Accepted answers (capital letters, extra spaces and Arabic vowel marks are ignored)'),
-        listEditor(q.accepted, { label: 'Accepted answer', placeholder: 'For example: Paris', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].accepted = list; markDirty(); refreshHeader(i); } })
+        el('span', { class: 'field-label' }, 'الإجابات المقبولة (لا يُفرَّق بين الحروف الكبيرة والصغيرة، وتُتجاهل المسافات الزائدة والتشكيل)'),
+        listEditor(q.accepted, { label: 'إجابة مقبولة', placeholder: 'مثال: باريس', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].accepted = list; markDirty(); refreshHeader(i); } })
       );
     }
 
@@ -314,8 +314,8 @@
       return el(
         'div',
         {},
-        el('span', { class: 'field-label' }, 'Players move a slider (or type a number). Full points within the tolerance, fewer points up to three times the tolerance.'),
-        el('div', { class: 'q-row' }, field('min', 'Smallest number'), field('max', 'Largest number'), field('step', 'Step'), field('correct', 'Correct number'), field('tolerance', 'Tolerance (± counts as right)'))
+        el('span', { class: 'field-label' }, 'يحرّك اللاعبون شريط تمرير (أو يكتبون رقمًا). الدرجة كاملة ضمن هامش التسامح، وتقل النقاط حتى ثلاثة أضعاف الهامش.'),
+        el('div', { class: 'q-row' }, field('min', 'أصغر رقم'), field('max', 'أكبر رقم'), field('step', 'الخطوة'), field('correct', 'الرقم الصحيح'), field('tolerance', 'هامش التسامح (± يُحتسب صحيحًا)'))
       );
     }
 
@@ -324,19 +324,19 @@
       return el(
         'div',
         { class: 'answers' },
-        el('span', { class: 'field-label' }, 'Items in the CORRECT order, first to last. Players see them mixed up.'),
+        el('span', { class: 'field-label' }, 'العناصر بالترتيب الصحيح، من الأول إلى الأخير. يراها اللاعبون مبعثرة.'),
         q.items.map((item, k) =>
           el(
             'div',
             { class: 'list-row' },
             el('span', { class: 'row-num' }, String(k + 1)),
-            plainInput(item.text, { placeholder: `Item ${k + 1}`, label: `Item ${k + 1}`, onInput: (text) => { quiz.questions[i].items[k].text = text; markDirty(); refreshHeader(i); } }),
-            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Move item ${k + 1} up`, disabled: k === 0, onclick: () => move(k, k - 1) }, '↑'),
-            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Move item ${k + 1} down`, disabled: k === q.items.length - 1, onclick: () => move(k, k + 1) }, '↓'),
-            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove item ${k + 1}`, disabled: q.items.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, items: q.items.filter((_, n) => n !== k) }) }, '✕')
+            plainInput(item.text, { placeholder: `العنصر ${k + 1}`, label: `العنصر ${k + 1}`, onInput: (text) => { quiz.questions[i].items[k].text = text; markDirty(); refreshHeader(i); } }),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `نقل العنصر ${k + 1} لأعلى`, disabled: k === 0, onclick: () => move(k, k - 1) }, '↑'),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `نقل العنصر ${k + 1} لأسفل`, disabled: k === q.items.length - 1, onclick: () => move(k, k + 1) }, '↓'),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `إزالة العنصر ${k + 1}`, disabled: q.items.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, items: q.items.filter((_, n) => n !== k) }) }, '✕')
           )
         ),
-        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.items.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, items: [...q.items, { id: `i_${Math.random().toString(36).slice(2, 10)}`, text: '' }] }) }, '+ Add item'))
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.items.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, items: [...q.items, { id: `i_${Math.random().toString(36).slice(2, 10)}`, text: '' }] }) }, '+ إضافة عنصر'))
       );
     }
 
@@ -344,36 +344,36 @@
       return el(
         'div',
         { class: 'answers' },
-        el('span', { class: 'field-label' }, 'Pairs that belong together. Players see the left side and choose the matching right side from a mixed-up list.'),
+        el('span', { class: 'field-label' }, 'أزواج مترابطة. يرى اللاعبون الطرف الأول ويختارون ما يطابقه من قائمة مبعثرة.'),
         q.pairs.map((pair, k) =>
           el(
             'div',
             { class: 'list-row pair-row' },
-            plainInput(pair.left, { placeholder: 'Left side', label: `Pair ${k + 1} left`, onInput: (text) => { quiz.questions[i].pairs[k].left = text; markDirty(); refreshHeader(i); } }),
+            plainInput(pair.left, { placeholder: 'الطرف الأول', label: `الزوج ${k + 1} الطرف الأول`, onInput: (text) => { quiz.questions[i].pairs[k].left = text; markDirty(); refreshHeader(i); } }),
             el('span', { class: 'row-num' }, '↔'),
-            plainInput(pair.right, { placeholder: 'Right side', label: `Pair ${k + 1} right`, onInput: (text) => { quiz.questions[i].pairs[k].right = text; markDirty(); refreshHeader(i); } }),
-            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove pair ${k + 1}`, disabled: q.pairs.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, pairs: q.pairs.filter((_, n) => n !== k) }) }, '✕')
+            plainInput(pair.right, { placeholder: 'الطرف الثاني', label: `الزوج ${k + 1} الطرف الثاني`, onInput: (text) => { quiz.questions[i].pairs[k].right = text; markDirty(); refreshHeader(i); } }),
+            el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `إزالة الزوج ${k + 1}`, disabled: q.pairs.length <= M.LIMITS.items.min, onclick: () => update(i, { ...q, pairs: q.pairs.filter((_, n) => n !== k) }) }, '✕')
           )
         ),
-        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.pairs.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, pairs: [...q.pairs, { id: `i_${Math.random().toString(36).slice(2, 10)}`, left: '', right: '' }] }) }, '+ Add pair'))
+        el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.pairs.length >= M.LIMITS.items.max, onclick: () => update(i, { ...q, pairs: [...q.pairs, { id: `i_${Math.random().toString(36).slice(2, 10)}`, left: '', right: '' }] }) }, '+ إضافة زوج'))
       );
     }
 
     if (q.type === 'fill') return blanksSection(q, i);
-    if (q.type === 'info') return el('p', { class: 'muted' }, 'An information slide has no answers and no points. It stays on the screen until you click Next.');
+    if (q.type === 'info') return el('p', { class: 'muted' }, 'شريحة المعلومات ليس فيها إجابات ولا نقاط. تبقى على الشاشة حتى تضغط «التالي».');
 
     // multiple choice and poll
     const poll = q.type === 'poll';
     return el(
       'div',
       { class: 'answers' },
-      el('span', { class: 'field-label' }, poll ? 'Options (players vote; no option is right, nobody gets points)' : 'Answers: tick every correct answer (tick several to make it a "select all that apply" question)'),
+      el('span', { class: 'field-label' }, poll ? 'الخيارات (يصوّت اللاعبون؛ لا يوجد خيار صحيح ولا أحد يحصل على نقاط)' : 'الإجابات: علّم كل إجابة صحيحة (علّم أكثر من واحدة ليصبح السؤال «اختر كل ما ينطبق»)'),
       q.answers.map((a, j) => {
         const host = el('div', {});
         pendingEditors.push(() =>
           makeEditor(host, a.text, {
             toolbar: ANSWER_TOOLBAR,
-            placeholder: `${poll ? 'Option' : 'Answer'} ${j + 1}`,
+            placeholder: `${poll ? 'خيار' : 'إجابة'} ${j + 1}`,
             onChange: (html) => {
               quiz.questions[i].answers[j].text = html;
               markDirty();
@@ -389,18 +389,18 @@
             : el('input', {
                 type: 'checkbox',
                 checked: a.correct,
-                'aria-label': `Answer ${j + 1} is correct`,
+                'aria-label': `الإجابة ${j + 1} صحيحة`,
                 onchange: (e) => {
                   row.classList.toggle('correct', e.target.checked);
                   update(i, M.toggleCorrect(quiz.questions[i], a.id), { rerender: false });
                 },
               }),
-          el('div', { class: 'answer-main' }, host, pictureField('picture', a.image || null, (file) => { quiz.questions[i].answers[j].image = file || undefined; markDirty(); renderQuestions(); }, { small: true })),
-          el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `Remove answer ${j + 1}`, title: 'Remove', disabled: q.answers.length <= M.LIMITS.answers.min, onclick: () => update(i, M.removeAnswer(quiz.questions[i], a.id)) }, '✕')
+          el('div', { class: 'answer-main' }, host, pictureField('صورة', a.image || null, (file) => { quiz.questions[i].answers[j].image = file || undefined; markDirty(); renderQuestions(); }, { small: true })),
+          el('button', { class: 'btn secondary small', type: 'button', 'aria-label': `إزالة الإجابة ${j + 1}`, title: 'إزالة', disabled: q.answers.length <= M.LIMITS.answers.min, onclick: () => update(i, M.removeAnswer(quiz.questions[i], a.id)) }, '✕')
         );
         return row;
       }),
-      el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.answers.length >= M.LIMITS.answers.max, onclick: () => update(i, M.addAnswer(quiz.questions[i])) }, poll ? '+ Add option' : '+ Add answer'))
+      el('div', {}, el('button', { class: 'btn secondary small', type: 'button', disabled: q.answers.length >= M.LIMITS.answers.max, onclick: () => update(i, M.addAnswer(quiz.questions[i])) }, poll ? '+ إضافة خيار' : '+ إضافة إجابة'))
     );
   }
 
@@ -414,28 +414,28 @@
           el(
             'div',
             { class: 'blank-box' },
-            el('span', { class: 'field-label' }, `Blank ${k + 1}: accepted answers`),
-            listEditor(b.accepted, { label: `Blank ${k + 1} answer`, placeholder: 'Accepted answer', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].blanks[k].accepted = list; markDirty(); refreshHeader(i); } })
+            el('span', { class: 'field-label' }, `الفراغ ${k + 1}: الإجابات المقبولة`),
+            listEditor(b.accepted, { label: `إجابة الفراغ ${k + 1}`, placeholder: 'إجابة مقبولة', max: M.LIMITS.accepted, onChange: (list) => { quiz.questions[i].blanks[k].accepted = list; markDirty(); refreshHeader(i); } })
           )
         ),
         el(
           'label',
           { class: 'check-row' },
           el('input', { type: 'checkbox', checked: Boolean(cur.wordBank), onchange: (e) => { quiz.questions[i].wordBank = e.target.checked; markDirty(); } }),
-          'Players choose from a list of words instead of typing (the first accepted answer of each blank)'
+          'يختار اللاعبون من قائمة كلمات بدلًا من الكتابة (أول إجابة مقبولة لكل فراغ)'
         )
       );
     };
     blankRedraws[i] = draw;
     draw();
-    return el('div', {}, el('span', { class: 'field-label' }, 'Write the sentence above and click "Insert blank" where a word is missing. The blanks are numbered [[1]], [[2]] ...'), host);
+    return el('div', {}, el('span', { class: 'field-label' }, 'اكتب الجملة أعلاه واضغط «إدراج فراغ» حيث تنقص الكلمة. تُرقَّم الفراغات [[1]]، [[2]] ...'), host);
   }
 
   function questionBody(q, i) {
     const unscored = M.UNSCORED.includes(q.type);
     const typeSelect = el(
       'select',
-      { 'aria-label': 'Question type', onchange: (e) => update(i, M.changeType(quiz.questions[i], e.target.value)) },
+      { 'aria-label': 'نوع السؤال', onchange: (e) => update(i, M.changeType(quiz.questions[i], e.target.value)) },
       M.TYPES.map(([value, label]) => el('option', { value, selected: q.type === value }, label))
     );
 
@@ -443,7 +443,7 @@
     pendingEditors.push(() => {
       quillOf[i] = makeEditor(textHost, q.text, {
         toolbar: QUESTION_TOOLBAR,
-        placeholder: q.type === 'info' ? 'Type the text to show' : 'Type the question',
+        placeholder: q.type === 'info' ? 'اكتب النص المراد عرضه' : 'اكتب السؤال',
         onChange: (html) => {
           const cur = quiz.questions[i];
           cur.text = html;
@@ -472,7 +472,7 @@
             quill.insertText(at ? at.index : quill.getLength() - 1, `[[${n}]]`, 'user');
             quill.focus();
           },
-        }, 'Insert blank')
+        }, 'إدراج فراغ')
       : null;
 
     return el(
@@ -481,12 +481,12 @@
       el(
         'div',
         { class: 'q-row' },
-        el('label', { class: 'field' }, 'Question type', typeSelect),
-        q.type === 'info' ? null : numberField('Time limit (seconds)', q.timeLimitSec, { min: M.LIMITS.timeLimitSec.min, max: M.LIMITS.timeLimitSec.max, fallback: M.LIMITS.timeLimitSec.default, onValue: (v) => { quiz.questions[i].timeLimitSec = v; markDirty(); refreshHeader(i); } }),
-        unscored ? el('p', { class: 'muted field' }, q.type === 'poll' ? 'A poll is not scored.' : 'Not scored.') : numberField('Weight (points)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
+        el('label', { class: 'field' }, 'نوع السؤال', typeSelect),
+        q.type === 'info' ? null : numberField('الحد الزمني (بالثواني)', q.timeLimitSec, { min: M.LIMITS.timeLimitSec.min, max: M.LIMITS.timeLimitSec.max, fallback: M.LIMITS.timeLimitSec.default, onValue: (v) => { quiz.questions[i].timeLimitSec = v; markDirty(); refreshHeader(i); } }),
+        unscored ? el('p', { class: 'muted field' }, q.type === 'poll' ? 'الاستطلاع لا تُحتسب فيه نقاط.' : 'بدون نقاط.') : numberField('الوزن (النقاط)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
       ),
-      el('div', {}, el('span', { class: 'field-label' }, q.type === 'info' ? 'Text' : 'Question'), textHost, insertBlank),
-      pictureField('picture for the question', q.image || null, (file) => { quiz.questions[i].image = file; markDirty(); renderQuestions(); }),
+      el('div', {}, el('span', { class: 'field-label' }, q.type === 'info' ? 'النص' : 'السؤال'), textHost, insertBlank),
+      pictureField('صورة للسؤال', q.image || null, (file) => { quiz.questions[i].image = file; markDirty(); renderQuestions(); }),
       videoField(q.video || null, (file) => { if (file) quiz.questions[i].video = file; else delete quiz.questions[i].video; markDirty(); renderQuestions(); }),
       answersSection(q, i)
     );
@@ -499,7 +499,7 @@
     cards = quiz.questions.map((q, i) => el('article', { class: `q-card${i === openIndex ? ' open' : ''}` }, buildHeader(q, i), i === openIndex ? questionBody(q, i) : null));
     $('questions').replaceChildren(...cards);
     pendingEditors.forEach((create) => create()); // now that the cards are in the page
-    $('weight-total').textContent = `Total weight: ${M.totalWeight(quiz)}`;
+    $('weight-total').textContent = `مجموع الأوزان: ${M.totalWeight(quiz)}`;
     $('add-question').disabled = quiz.questions.length >= M.LIMITS.questions;
   }
 
@@ -519,7 +519,7 @@
 
   function deleteQuestion(i) {
     const q = quiz.questions[i];
-    if (!M.htmlIsEmpty(q.text) && !confirm(`Delete question ${i + 1}?`)) return;
+    if (!M.htmlIsEmpty(q.text) && !confirm(`هل تريد حذف السؤال ${i + 1}؟`)) return;
     quiz.questions.splice(i, 1);
     if (i < openIndex) openIndex -= 1;
     openIndex = Math.min(openIndex, quiz.questions.length - 1);
@@ -531,29 +531,29 @@
 
   function renderBackground() {
     $('bg-preview').style.backgroundImage = quiz.background ? `url("/backgrounds/${quiz.background}")` : '';
-    $('bg-note').textContent = quiz.background ? 'Custom image' : 'Default background';
+    $('bg-note').textContent = quiz.background ? 'صورة مخصصة' : 'الخلفية الافتراضية';
     $('bg-reset').disabled = !quiz.background;
   }
 
   function renderTimeNote() {
     const n = Number(quiz.timeWeight) || 0;
     $('time-weight-note').textContent = n
-      ? `${n} % of each question's weight depends on speed: an instant answer keeps all of it, an answer at the last second keeps ${100 - n} %. The rest is for being right.`
-      : 'Off: only right or wrong counts, not how fast.';
+      ? `${n}٪ من وزن كل سؤال يعتمد على السرعة: الإجابة الفورية تحتفظ به كاملًا، والإجابة في الثانية الأخيرة تحتفظ بـ ${100 - n}٪. والباقي للإجابة الصحيحة.`
+      : 'متوقف: تُحتسب الإجابة الصحيحة أو الخاطئة فقط، لا السرعة.';
   }
 
   function fillSettings() {
     $('title').value = quiz.title || '';
-    $('language').value = quiz.language || 'en';
+    $('language').value = quiz.language || 'ar';
     $('time-weight').value = String(quiz.timeWeight || 0);
     renderTimeNote();
-    $('page-title').textContent = savedName ? 'Edit quiz' : 'New quiz';
+    $('page-title').textContent = savedName ? 'تعديل الاختبار' : 'اختبار جديد';
     renderBackground();
   }
 
   async function uploadBackground(file) {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return showErrors(['Choose a JPG, PNG or WebP image.']);
-    if (file.size > MAX_IMAGE_BYTES) return showErrors(['The image is too large. The maximum size is 5 MB.']);
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return showErrors(['اختر صورة JPG أو PNG أو WebP.']);
+    if (file.size > MAX_IMAGE_BYTES) return showErrors(['الصورة كبيرة جدًا. الحد الأقصى 5 ميغابايت.']);
     const form = new FormData();
     form.append('file', file);
     try {
@@ -576,7 +576,7 @@
         return await api('POST', BASE, quiz);
       } catch (err) {
         const clash = err.status === 409 && err.code === 'exists';
-        if (clash && confirm(`A quiz called “${quiz.title}” already exists. Replace it with this one?`)) {
+        if (clash && confirm(`يوجد اختبار باسم «${quiz.title}» بالفعل. هل تريد استبداله بهذا؟`)) {
           return api('PUT', `${BASE}/${enc(quiz.title)}`, quiz);
         }
         throw err;
@@ -665,7 +665,7 @@
   async function init() {
     if (typeof Quill === 'undefined') {
       document.querySelector('main').prepend(
-        el('div', { class: 'card errors', role: 'alert' }, 'The text editor (Quill) is missing. Stop the app, run "npm install" in the quiz-app folder, then start it again.')
+        el('div', { class: 'card errors', role: 'alert' }, 'محرّر النصوص (Quill) غير موجود. أوقف التطبيق، ونفّذ "npm install" في مجلد التطبيق، ثم شغّله مرة أخرى.')
       );
       return;
     }
@@ -677,7 +677,7 @@
         quiz = await api('GET', `${BASE}/${enc(name)}`);
         savedName = quiz.title;
       } catch (err) {
-        showErrors([err.message], 'This quiz could not be opened.');
+        showErrors([err.message], 'تعذّر فتح هذا الاختبار.');
         $('save').disabled = $('save-preview').disabled = $('add-question').disabled = true;
         return;
       }

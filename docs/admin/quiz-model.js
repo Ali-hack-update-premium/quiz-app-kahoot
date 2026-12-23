@@ -19,15 +19,15 @@
 
   // The kinds of questions, in the order the designer offers them.
   const TYPES = [
-    ['mcq', 'Multiple choice'],
-    ['tf', 'True / False'],
-    ['text', 'Type the answer'],
-    ['number', 'Number (slider)'],
-    ['order', 'Put in order'],
-    ['match', 'Match pairs'],
-    ['fill', 'Fill in the blanks'],
-    ['poll', 'Poll (no score)'],
-    ['info', 'Information slide'],
+    ['mcq', 'اختيار من متعدد'],
+    ['tf', 'صح / خطأ'],
+    ['text', 'اكتب الإجابة'],
+    ['number', 'رقم (شريط تمرير)'],
+    ['order', 'رتّب العناصر'],
+    ['match', 'طابق الأزواج'],
+    ['fill', 'أكمل الفراغات'],
+    ['poll', 'استطلاع (بدون نقاط)'],
+    ['info', 'شريحة معلومات'],
   ];
   const TYPE_LABELS = Object.fromEntries(TYPES);
   const UNSCORED = ['poll', 'info']; // weight is always 0
@@ -66,7 +66,7 @@
   }
 
   function newQuiz() {
-    return { title: '', language: 'en', background: null, questions: [newQuestion()] };
+    return { title: '', language: 'ar', background: null, questions: [newQuestion()] };
   }
 
   // Switching type keeps the text, picture, time limit and weight. A poll keeps its answers when it turns into multiple choice and back.
@@ -155,47 +155,47 @@
   // Quick hints shown on each question card. The server is still the one that decides what is valid.
   function questionProblems(q) {
     const problems = [];
-    if (htmlIsEmpty(q.text)) problems.push('Enter the question text.');
+    if (htmlIsEmpty(q.text)) problems.push('اكتب نص السؤال.');
     if (q.type === 'mcq' || q.type === 'poll') {
-      if (q.answers.some((a) => htmlIsEmpty(a.text) && !a.image)) problems.push('Fill in every answer.');
-      if (q.type === 'mcq' && correctCount(q) === 0) problems.push('Mark at least one correct answer.');
+      if (q.answers.some((a) => htmlIsEmpty(a.text) && !a.image)) problems.push('أكمل جميع الإجابات.');
+      if (q.type === 'mcq' && correctCount(q) === 0) problems.push('حدّد إجابة صحيحة واحدة على الأقل.');
     } else if (q.type === 'tf') {
-      if (correctCount(q) !== 1) problems.push('Choose True or False.');
+      if (correctCount(q) !== 1) problems.push('اختر صح أو خطأ.');
     } else if (q.type === 'text') {
-      if (filled(q.accepted || []).length === 0) problems.push('Enter at least one accepted answer.');
+      if (filled(q.accepted || []).length === 0) problems.push('اكتب إجابة مقبولة واحدة على الأقل.');
     } else if (q.type === 'number') {
       const n = q.number || {};
       const v = ['min', 'max', 'step', 'correct', 'tolerance'].map((k) => Number(n[k]));
-      if (v.some((x) => !Number.isFinite(x))) problems.push('Fill in all the number fields.');
-      else if (!(v[0] < v[1])) problems.push('The largest number must be bigger than the smallest.');
-      else if (!(v[2] > 0)) problems.push('The step must be bigger than 0.');
-      else if (v[3] < v[0] || v[3] > v[1]) problems.push('The correct number must be between the smallest and the largest.');
-      else if (v[4] < 0 || v[4] > v[1] - v[0]) problems.push('The tolerance cannot be negative or bigger than the range.');
+      if (v.some((x) => !Number.isFinite(x))) problems.push('املأ جميع حقول الرقم.');
+      else if (!(v[0] < v[1])) problems.push('يجب أن يكون أكبر رقم أكبر من أصغر رقم.');
+      else if (!(v[2] > 0)) problems.push('يجب أن تكون الخطوة أكبر من 0.');
+      else if (v[3] < v[0] || v[3] > v[1]) problems.push('يجب أن يكون الرقم الصحيح بين أصغر رقم وأكبر رقم.');
+      else if (v[4] < 0 || v[4] > v[1] - v[0]) problems.push('لا يمكن أن يكون هامش التسامح سالبًا أو أكبر من المدى.');
     } else if (q.type === 'order') {
       const texts = (q.items || []).map((i) => String(i.text || '').trim());
-      if (texts.some((x) => !x)) problems.push('Fill in every item.');
-      else if (hasDuplicates(texts)) problems.push('Every item needs different text.');
+      if (texts.some((x) => !x)) problems.push('املأ جميع العناصر.');
+      else if (hasDuplicates(texts)) problems.push('يجب أن يختلف نص كل عنصر.');
     } else if (q.type === 'match') {
       const pairs = q.pairs || [];
-      if (pairs.some((p) => !String(p.left || '').trim() || !String(p.right || '').trim())) problems.push('Fill in both sides of every pair.');
-      else if (hasDuplicates(pairs.map((p) => String(p.left).trim())) || hasDuplicates(pairs.map((p) => String(p.right).trim()))) problems.push('No two items on the same side may be equal.');
+      if (pairs.some((p) => !String(p.left || '').trim() || !String(p.right || '').trim())) problems.push('املأ طرفي كل زوج.');
+      else if (hasDuplicates(pairs.map((p) => String(p.left).trim())) || hasDuplicates(pairs.map((p) => String(p.right).trim()))) problems.push('لا يجوز تكرار عنصرين في الجهة نفسها.');
     } else if (q.type === 'fill') {
       const markers = blankMarkers(q.text);
       const sorted = [...markers].sort((a, b) => a - b);
-      if (markers.length === 0) problems.push('Put at least one blank in the text with the "Insert blank" button.');
-      else if (markers.length > LIMITS.blanks || sorted.some((v, k) => v !== k + 1)) problems.push('The blanks must be numbered [[1]], [[2]], ... and each used once.');
-      else if ((q.blanks || []).some((b) => filled(b.accepted).length === 0)) problems.push('Enter an accepted answer for every blank.');
+      if (markers.length === 0) problems.push('ضع فراغًا واحدًا على الأقل في النص بزر «إدراج فراغ».');
+      else if (markers.length > LIMITS.blanks || sorted.some((v, k) => v !== k + 1)) problems.push('يجب ترقيم الفراغات [[1]]، [[2]]، ... وأن يُستخدم كل رقم مرة واحدة.');
+      else if ((q.blanks || []).some((b) => filled(b.accepted).length === 0)) problems.push('اكتب إجابة مقبولة لكل فراغ.');
     }
     if (q.type !== 'info') {
       const t = Number(q.timeLimitSec);
       if (!Number.isInteger(t) || t < LIMITS.timeLimitSec.min || t > LIMITS.timeLimitSec.max) {
-        problems.push(`Time limit must be ${LIMITS.timeLimitSec.min} to ${LIMITS.timeLimitSec.max} seconds.`);
+        problems.push(`يجب أن يكون الوقت المحدد من ${LIMITS.timeLimitSec.min} إلى ${LIMITS.timeLimitSec.max} ثانية.`);
       }
     }
     if (!UNSCORED.includes(q.type)) {
       const w = Number(q.weight);
       if (!Number.isInteger(w) || w < LIMITS.weight.min || w > LIMITS.weight.max) {
-        problems.push(`Weight must be ${LIMITS.weight.min} to ${LIMITS.weight.max}.`);
+        problems.push(`يجب أن يكون الوزن من ${LIMITS.weight.min} إلى ${LIMITS.weight.max}.`);
       }
     }
     return problems;

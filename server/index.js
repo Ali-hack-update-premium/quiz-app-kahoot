@@ -119,9 +119,9 @@ app.use(expressErrorHandler);
 
 // --- Socket.IO: admin namespace requires the admin cookie
 io.of('/admin').use((socket, next) => {
-  if (config.adminLocalOnly && !isLocalRequest(socket.request)) return next(new Error('Not authorized'));
+  if (config.adminLocalOnly && !isLocalRequest(socket.request)) return next(new Error('غير مصرَّح'));
   if (isAdminCookieHeader(socket.handshake.headers.cookie)) return next();
-  return next(new Error('Not authorized'));
+  return next(new Error('غير مصرَّح'));
 });
 
 attachSockets({ io, manager, joinLimit: Number(process.env.QUIZ_JOIN_LIMIT) || 300 }); // 150 players on one venue Wi-Fi share one address

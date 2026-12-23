@@ -107,13 +107,13 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
       if (err instanceof SessionError) ack({ ok: false, error: err.code, message: err.message });
       else {
         logError(err, 'socket:play');
-        ack({ ok: false, error: 'server_error', message: 'Something went wrong.' });
+        ack({ ok: false, error: 'server_error', message: 'حدث خطأ ما.' });
       }
     };
     const guard = (ack) => {
       const v = joinLimiter.hit(ip);
       if (!v.ok) {
-        if (typeof ack === 'function') ack({ ok: false, error: 'rate_limited', message: 'Too many attempts. Try again in a moment.', retryAfterMs: v.retryAfterMs });
+        if (typeof ack === 'function') ack({ ok: false, error: 'rate_limited', message: 'محاولات كثيرة. حاول مرة أخرى بعد قليل.', retryAfterMs: v.retryAfterMs });
         return false;
       }
       return true;
@@ -134,10 +134,10 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
     socket.on('join', (payload, ack) => {
       try {
         if (!guard(ack)) return;
-        if (socket.data.session) throw new SessionError('already_joined', 'You already joined.');
-        if (!isPlainObject(payload)) throw new SessionError('bad_request', 'Bad request.');
+        if (socket.data.session) throw new SessionError('already_joined', 'لقد انضممت بالفعل.');
+        if (!isPlainObject(payload)) throw new SessionError('bad_request', 'طلب غير صالح.');
         const session = manager.get(str(payload.code, 20));
-        if (!session) throw new SessionError('no_session', 'This quiz was not found.');
+        if (!session) throw new SessionError('no_session', 'لم يتم العثور على هذا الاختبار.');
         const player = session.join({ name: payload.name, avatar: payload.avatar });
         attach(session, player);
         if (typeof ack === 'function') ack({ ok: true, token: player.token, state: session.playerState(player.id) });
@@ -149,10 +149,10 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
     socket.on('resume', (payload, ack) => {
       try {
         if (!guard(ack)) return;
-        if (socket.data.session) throw new SessionError('already_joined', 'You already joined.');
-        if (!isPlainObject(payload)) throw new SessionError('bad_request', 'Bad request.');
+        if (socket.data.session) throw new SessionError('already_joined', 'لقد انضممت بالفعل.');
+        if (!isPlainObject(payload)) throw new SessionError('bad_request', 'طلب غير صالح.');
         const session = manager.get(str(payload.code, 20));
-        if (!session) throw new SessionError('no_session', 'This quiz was not found.');
+        if (!session) throw new SessionError('no_session', 'لم يتم العثور على هذا الاختبار.');
         const player = session.resume(str(payload.token, 100));
         attach(session, player);
         if (typeof ack === 'function') ack({ ok: true, token: player.token, state: session.playerState(player.id) });
@@ -164,7 +164,7 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
     socket.on('answer', (payload, ack) => {
       try {
         const { session, playerId } = socket.data;
-        if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
+        if (!session) throw new SessionError('not_joined', 'انضم إلى الاختبار أولًا.');
         // a misbehaving client cannot flood the server: at most 10 answer messages per second
         const now = Date.now();
         const b = socket.data.burst;
@@ -172,7 +172,7 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
           b.t = now;
           b.n = 0;
         }
-        if (++b.n > 10) throw new SessionError('rate_limited', 'Slow down.');
+        if (++b.n > 10) throw new SessionError('rate_limited', 'تمهّل قليلًا.');
         // Choice questions send { answerIds: [...] }; the other kinds send { answer: <text | number | list | object> }.
         const body = isPlainObject(payload) ? payload : {};
         const answer = body.answer !== undefined ? body.answer : body.answerIds;
@@ -187,7 +187,7 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
     socket.on('avatar', (payload, ack) => {
       try {
         const { session, playerId } = socket.data;
-        if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
+        if (!session) throw new SessionError('not_joined', 'انضم إلى الاختبار أولًا.');
         session.setAvatar(playerId, isPlainObject(payload) ? payload.avatar : null);
         if (typeof ack === 'function') ack({ ok: true, state: session.playerState(playerId) });
       } catch (err) {
@@ -199,7 +199,7 @@ function attachSockets({ io, manager, throttleMs = 150, joinLimit = 300 }) {
     socket.on('report', (payload, ack) => {
       try {
         const { session, playerId } = socket.data;
-        if (!session) throw new SessionError('not_joined', 'Join the quiz first.');
+        if (!session) throw new SessionError('not_joined', 'انضم إلى الاختبار أولًا.');
         const report = session.playerReport(playerId);
         if (typeof ack === 'function') ack({ ok: true, report, sig: sign(report) });
       } catch (err) {

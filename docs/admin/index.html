@@ -1,43 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quizzes</title>
-  <link rel="stylesheet" href="/quiz-app/theme.css">
-  <link rel="stylesheet" href="/quiz-app/shared/base.css">
-  <link rel="stylesheet" href="/quiz-app/admin/admin.css">
-  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app","pollMs":2000};</script>
-  <script src="/quiz-app/shared/cloud.js"></script>
+  <title>الاختبارات</title>
+  <link rel="stylesheet" href="/quiz-app-kahoot/theme.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/shared/base.css">
+  <link rel="stylesheet" href="/quiz-app-kahoot/admin/admin.css">
+  <script>window.QUIZ_CLOUD={"worker":"https://throbbing-mud-2fb5.most2be.workers.dev","base":"/quiz-app-kahoot","pollMs":2000};</script>
+  <script src="/quiz-app-kahoot/shared/cloud.js"></script>
 </head>
 <body>
   <header id="app-header"></header>
   <main class="page">
     <div class="toolbar">
-      <h2>Quizzes</h2>
-      <a class="btn" id="new-quiz" href="/quiz-app/admin/designer.html">New quiz</a>
+      <h2>الاختبارات</h2>
+      <a class="btn" id="new-quiz" href="/quiz-app-kahoot/admin/designer.html">اختبار جديد</a>
     </div>
     <p class="banner" id="message" role="alert" hidden></p>
     <div class="card">
       <table class="list quiz-list" id="list" hidden>
         <thead>
           <tr>
-            <th>Title</th>
-            <th>Language</th>
-            <th>Questions</th>
-            <th class="hide-narrow">Last changed</th>
+            <th>العنوان</th>
+            <th>اللغة</th>
+            <th>الأسئلة</th>
+            <th class="hide-narrow">آخر تعديل</th>
             <th></th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="empty muted" id="empty" hidden>No quizzes yet. Click “New quiz” to create your first one.</p>
-      <p class="empty muted" id="loading">Loading…</p>
+      <p class="empty muted" id="empty" hidden>لا توجد اختبارات بعد. اضغط «اختبار جديد» لإنشاء أول اختبار لك.</p>
+      <p class="empty muted" id="loading">جارٍ التحميل…</p>
     </div>
   </main>
-  <script src="/quiz-app/shared/brand.js"></script>
-  <script src="/quiz-app/shared/datetime.js"></script>
-  <script src="/quiz-app/admin/admin.js"></script>
-  <script src="/quiz-app/admin/quizzes.js"></script>
+  <script src="/quiz-app-kahoot/shared/brand.js"></script>
+  <script src="/quiz-app-kahoot/shared/datetime.js"></script>
+  <script src="/quiz-app-kahoot/admin/admin.js"></script>
+  <script src="/quiz-app-kahoot/admin/quizzes.js"></script>
 </body>
 </html>

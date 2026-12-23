@@ -17,15 +17,15 @@ function createFeedbackRouter({ manager }) {
     const verdict = limiter.hit(clientIp(req));
     if (!verdict.ok) {
       res.set('Retry-After', String(Math.ceil(verdict.retryAfterMs / 1000)));
-      return res.status(429).json({ error: 'Too many requests. Try again in a moment.', code: 'rate_limited' });
+      return res.status(429).json({ error: 'طلبات كثيرة جدًا. حاول مرة أخرى بعد قليل.', code: 'rate_limited' });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const name = cleanName(body.name);
     const message = typeof body.message === 'string' ? body.message.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim() : '';
     const sessionName = typeof body.sessionName === 'string' ? body.sessionName : '';
-    if (!name) return res.status(400).json({ error: 'A name is needed.', code: 'invalid_name' });
-    if (!message || Array.from(message).length > MESSAGE_MAX) return res.status(400).json({ error: `Write a message of up to ${MESSAGE_MAX} characters.`, code: 'invalid_message' });
-    if (!manager.knowsSession(sessionName)) return res.status(404).json({ error: 'This quiz was not found.', code: 'no_session' });
+    if (!name) return res.status(400).json({ error: 'الاسم مطلوب.', code: 'invalid_name' });
+    if (!message || Array.from(message).length > MESSAGE_MAX) return res.status(400).json({ error: `اكتب رسالة من ${MESSAGE_MAX} حرفًا كحد أقصى.`, code: 'invalid_message' });
+    if (!manager.knowsSession(sessionName)) return res.status(404).json({ error: 'لم يتم العثور على هذا الاختبار.', code: 'no_session' });
     db.addFeedback({ playerName: name, sessionName, message });
     res.status(201).json({ ok: true });
   });

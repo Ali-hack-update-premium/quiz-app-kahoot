@@ -29,12 +29,12 @@ async function list() {
 
 async function get(name) {
   const found = await findExisting(sanitizeName(name));
-  if (!found) throw new HttpError(404, 'Quiz not found.', 'not_found');
+  if (!found) throw new HttpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
   return found.data;
 }
 
 async function create(template) {
-  if (await findExisting(template.title)) throw new HttpError(409, `A quiz called "${template.title}" already exists.`, 'exists');
+  if (await findExisting(template.title)) throw new HttpError(409, `يوجد اختبار باسم «${template.title}» بالفعل.`, 'exists');
   const now = new Date().toISOString();
   const saved = { ...template, createdAt: now, updatedAt: now };
   await db.insert('templates', [{ name: saved.title, data: saved }]);
@@ -43,9 +43,9 @@ async function create(template) {
 
 async function save(name, template) {
   const old = await findExisting(sanitizeName(name));
-  if (!old) throw new HttpError(404, 'Quiz not found.', 'not_found');
+  if (!old) throw new HttpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
   const clash = await findExisting(template.title);
-  if (clash && clash.name !== old.name) throw new HttpError(409, `A quiz called "${template.title}" already exists.`, 'exists');
+  if (clash && clash.name !== old.name) throw new HttpError(409, `يوجد اختبار باسم «${template.title}» بالفعل.`, 'exists');
   const saved = { ...template, createdAt: old.data.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
   if (old.name !== saved.title) await db.remove('templates', { name: `eq.${old.name}` });
   await db.upsert('templates', [{ name: saved.title, data: saved, modified_at: new Date().toISOString() }], { onConflict: 'name' });
@@ -54,7 +54,7 @@ async function save(name, template) {
 
 async function remove(name) {
   const found = await findExisting(sanitizeName(name));
-  if (!found) throw new HttpError(404, 'Quiz not found.', 'not_found');
+  if (!found) throw new HttpError(404, 'لم يتم العثور على الاختبار.', 'not_found');
   await db.remove('templates', { name: `eq.${found.name}` });
   return found.data;
 }
@@ -62,8 +62,8 @@ async function remove(name) {
 async function duplicate(name) {
   const source = await get(name);
   const base = source.title.slice(0, 80);
-  let title = `${base} (copy)`;
-  for (let n = 2; await findExisting(title); n++) title = `${base} (copy ${n})`;
+  let title = `${base} (نسخة)`;
+  for (let n = 2; await findExisting(title); n++) title = `${base} (نسخة ${n})`;
   return create({ ...source, title, createdAt: undefined, updatedAt: undefined });
 }
 

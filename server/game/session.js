@@ -90,13 +90,13 @@ class Session extends EventEmitter {
   // ---------- players
 
   join({ name, avatar }) {
-    if (this.phase === 'finished') throw new SessionError('finished', 'This quiz has ended.');
+    if (this.phase === 'finished') throw new SessionError('finished', 'انتهى هذا الاختبار.');
     const clean = cleanName(name);
-    if (!clean) throw new SessionError('invalid_name', `Please enter a name with 1 to ${NAME_MAX} characters.`);
-    if (this.players.size >= this.maxPlayers) throw new SessionError('full', 'This quiz is full.');
+    if (!clean) throw new SessionError('invalid_name', `اكتب اسمًا من 1 إلى ${NAME_MAX} حرفًا.`);
+    if (this.players.size >= this.maxPlayers) throw new SessionError('full', 'هذا الاختبار ممتلئ.');
     const lower = clean.toLocaleLowerCase();
     for (const p of this.players.values()) {
-      if (p.name.toLocaleLowerCase() === lower) throw new SessionError('name_taken', 'This name is already taken.');
+      if (p.name.toLocaleLowerCase() === lower) throw new SessionError('name_taken', 'هذا الاسم مستخدم بالفعل.');
     }
     const player = {
       id: randomId(8),
@@ -116,7 +116,7 @@ class Session extends EventEmitter {
   // A player whose connection dropped (phone locked, Wi-Fi hiccup) comes back with the secret token from join.
   resume(token) {
     const player = typeof token === 'string' ? this.byToken.get(token) : null;
-    if (!player) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+    if (!player) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
     player.connected = true;
     this.emit('change', 'players');
     return player;
@@ -133,8 +133,8 @@ class Session extends EventEmitter {
   // Players may change their hat while waiting in the lobby.
   setAvatar(playerId, avatar) {
     const p = this.players.get(playerId);
-    if (!p) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
-    if (this.phase !== 'lobby') throw new SessionError('not_accepting', 'The hat can only be changed before the quiz starts.');
+    if (!p) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
+    if (this.phase !== 'lobby') throw new SessionError('not_accepting', 'يمكن تغيير القبعة قبل بدء الاختبار فقط.');
     p.avatar = cleanAvatar(avatar);
     this.emit('change', 'players');
   }
@@ -154,9 +154,9 @@ class Session extends EventEmitter {
   // ---------- admin controls
 
   start() {
-    if (this.phase !== 'lobby') throw new SessionError('bad_state', 'The quiz has already started.');
-    if (this.players.size < 1) throw new SessionError('no_players', 'At least one player must join first.');
-    if (this.questions.length < 1) throw new SessionError('no_questions', 'This quiz has no questions.');
+    if (this.phase !== 'lobby') throw new SessionError('bad_state', 'بدأ الاختبار بالفعل.');
+    if (this.players.size < 1) throw new SessionError('no_players', 'يجب انضمام لاعب واحد على الأقل أولًا.');
+    if (this.questions.length < 1) throw new SessionError('no_questions', 'هذا الاختبار لا يحتوي على أسئلة.');
     this.startedAt = this.clock.now();
     this.#goTo(0);
   }
@@ -176,26 +176,26 @@ class Session extends EventEmitter {
         else this.#finish();
         break;
       default:
-        throw new SessionError('bad_state', 'Nothing to go forward to.');
+        throw new SessionError('bad_state', 'لا يوجد ما يمكن التقدّم إليه.');
     }
   }
 
   // One question back, showing that question's results. A question that was left unfinished starts again later.
   previous() {
-    if (this.phase === 'lobby') throw new SessionError('bad_state', 'Nothing to go back to.');
+    if (this.phase === 'lobby') throw new SessionError('bad_state', 'لا يوجد ما يمكن الرجوع إليه.');
     if (this.phase === 'finished') {
       const last = Math.max(-1, ...this.revealed);
-      if (last < 0) throw new SessionError('bad_state', 'Nothing to go back to.');
+      if (last < 0) throw new SessionError('bad_state', 'لا يوجد ما يمكن الرجوع إليه.');
       this.#goTo(last);
       return;
     }
-    if (this.index === 0) throw new SessionError('at_first', 'This is the first question.');
+    if (this.index === 0) throw new SessionError('at_first', 'هذا هو السؤال الأول.');
     this.#goTo(this.index - 1);
   }
 
   // Ends the quiz now. A question that is being answered still counts.
   end() {
-    if (this.phase === 'lobby') throw new SessionError('bad_state', 'The quiz has not started.');
+    if (this.phase === 'lobby') throw new SessionError('bad_state', 'لم يبدأ الاختبار بعد.');
     if (this.phase === 'finished') return;
     if (this.phase === 'answering') this.#closeAnswering();
     this.#finish();
@@ -255,11 +255,11 @@ class Session extends EventEmitter {
 
   answer(playerId, answerInput) {
     const p = this.players.get(playerId);
-    if (!p) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
-    if (this.phase !== 'answering') throw new SessionError('not_accepting', 'Answers are not open right now.');
+    if (!p) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
+    if (this.phase !== 'answering') throw new SessionError('not_accepting', 'الإجابات غير متاحة الآن.');
     const now = this.clock.now();
-    if (now >= this.endsAt) throw new SessionError('too_late', 'Time is up.');
-    if (p.answers.has(this.index)) throw new SessionError('already_answered', 'You already answered.');
+    if (now >= this.endsAt) throw new SessionError('too_late', 'انتهى الوقت.');
+    if (p.answers.has(this.index)) throw new SessionError('already_answered', 'لقد أجبت بالفعل.');
     const q = this.currentQuestion;
     const checked = scoring.normalizeAnswer(q, answerInput);
     if (checked.error) throw new SessionError(checked.error, checked.message);
@@ -487,7 +487,7 @@ class Session extends EventEmitter {
 
   playerState(playerId) {
     const player = this.players.get(playerId);
-    if (!player) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
+    if (!player) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
     const rows = this.#ranking();
     const mine = rows.find((r) => r.p.id === playerId);
     const myAnswer = this.phase === 'answering' || this.phase === 'reveal' ? player.answers.get(this.index) : null;
@@ -509,8 +509,8 @@ class Session extends EventEmitter {
   // Only available once the quiz has finished, so it cannot be used to peek at answers during play.
   playerReport(playerId) {
     const player = this.players.get(playerId);
-    if (!player) throw new SessionError('unknown_player', 'Your place in this quiz could not be found.');
-    if (this.phase !== 'finished') throw new SessionError('not_finished', 'The report is available when the quiz has ended.');
+    if (!player) throw new SessionError('unknown_player', 'تعذّر العثور على مكانك في هذا الاختبار.');
+    if (this.phase !== 'finished') throw new SessionError('not_finished', 'يتوفر التقرير بعد انتهاء الاختبار.');
     const mine = this.#ranking().find((r) => r.p.id === playerId);
     return {
       version: 1,

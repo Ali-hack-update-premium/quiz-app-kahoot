@@ -14,7 +14,7 @@
   const app = {
     code: null,
     info: null,
-    lang: guessLanguage(),
+    lang: 'ar',
     socket: null,
     joined: false,
     token: null,
@@ -33,7 +33,7 @@
     pendingResume: false,
     lastKey: '',
   };
-  const t = (key, vars) => I.t(app.lang, key, vars);
+  const t = (key, vars) => I.t('ar', key, vars);
 
   // ---------- small helpers
 
@@ -49,10 +49,6 @@
     box.innerHTML = A.svg(avatar, { size, label });
     return box.firstChild;
   }
-  function guessLanguage() {
-    const l = String(navigator.language || '').toLowerCase();
-    return l.startsWith('de') ? 'de' : l.startsWith('ar') ? 'ar' : 'en';
-  }
   function randomAvatar() {
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
     const hats = A.HATS.filter((x) => x !== 'none');
@@ -67,10 +63,10 @@
     }
   })();
 
-  function applyLanguage(lang) {
-    app.lang = I.LANGUAGES.includes(lang) ? lang : 'en';
-    document.documentElement.lang = app.lang;
-    document.documentElement.dir = I.dirOf(app.lang);
+  function applyLanguage() {
+    app.lang = 'ar';
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
     $('btn-feedback').textContent = t('feedback');
     $('btn-exit').textContent = t('exit');
     $('fb-title').textContent = t('feedbackTitle');
@@ -326,7 +322,7 @@
     b.type = 'button';
     b.dataset.id = a.id;
     b.style.setProperty('--c', `var(--answer-${colorIndex})`);
-    const shape = h('span', 'qv-shape', ['▲', '◆', '●', '■', '★', '⬟'][i % 6]);
+    const shape = h('span', 'qv-shape', ['▲', '◆', '●', '■'][colorIndex - 1]);
     shape.setAttribute('aria-hidden', 'true');
     b.append(shape, QK.labelNode(a, isTf, t), h('span', 'qv-mark'));
     return b;
@@ -702,7 +698,7 @@
     button.textContent = t('preparingPdf');
     try {
       let blob;
-      let name = 'report.pdf';
+      let name = 'تقرير.pdf';
       if (window.QuizPdf) {
         // cloud version: the PDF is made right here in the browser
         const made = await window.QuizPdf.make(app.report.report || app.report, { base: window.QUIZ_CLOUD.base, brand: { appName: (window.BRAND && window.BRAND.appName) || 'Quiz', logo: window.BRAND && window.BRAND.logo, accent: window.BRAND && window.BRAND.accent } });
@@ -854,7 +850,7 @@
     app.offset = L.clockOffset(state.serverNow, Date.now());
     app.sessionName = state.sessionName;
     app.name = state.me.name;
-    applyLanguage(state.quiz.language);
+    applyLanguage();
     const key = `${state.phase}:${state.question ? state.question.index : ''}:${state.myAnswer ? 'a' : ''}:${state.question && state.question.answers ? 'v' : ''}`;
     if (state.phase === 'lobby' && app.lastKey === 'lobby') {
       const count = $('lobby-count');
@@ -881,7 +877,7 @@
   // ---------- start
 
   async function init() {
-    applyLanguage(app.lang);
+    applyLanguage();
     app.code = L.parseCode(location.search);
     if (!app.code) return showCodeEntry();
     let info = null;
@@ -907,7 +903,7 @@
       return messageScreen('quizNotFound');
     }
     app.info = info;
-    applyLanguage(info.language);
+    applyLanguage();
     setBackground(info.background);
     document.title = info.title;
     if (saved && saved.token && saved.token !== 'closed') {

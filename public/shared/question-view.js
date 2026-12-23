@@ -20,7 +20,7 @@
   }
 
   function create(root, options = {}) {
-    const { lang = 'en', introMs = INTRO_MS, onSubmit = () => {}, onPhase = () => {} } = options;
+    const { lang = 'ar', introMs = INTRO_MS, onSubmit = () => {}, onPhase = () => {} } = options;
     const t = (key, vars) => window.I18n.t(lang, key, vars);
 
     let phase = 'idle';
@@ -106,7 +106,7 @@
       button.type = 'button';
       button.dataset.id = a.id;
       button.style.setProperty('--c', `var(--answer-${colorIndex})`);
-      const shape = h('span', 'qv-shape', SHAPES[i % SHAPES.length]);
+      const shape = h('span', 'qv-shape', SHAPES[colorIndex - 1]);
       shape.setAttribute('aria-hidden', 'true');
       button.append(shape, QK.labelNode(a, isTf, t), h('span', 'qv-mark'));
       button.addEventListener('click', () => {

@@ -24,7 +24,7 @@ async function isValidToken(token) {
 
 async function requireAdmin(request) {
   const header = request.headers.get('Authorization') || '';
-  if (!(await isValidToken(header.replace(/^Bearer\s+/i, '')))) throw new HttpError(401, 'Not authorized');
+  if (!(await isValidToken(header.replace(/^Bearer\s+/i, '')))) throw new HttpError(401, 'غير مصرَّح');
 }
 
 // Slows guessing down a little (the Worker has no memory between requests, so no lockout counter).

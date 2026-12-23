@@ -46,49 +46,49 @@ const bad = (error, message) => ({ error, message });
 // Choice questions: an array of answer ids. Text: a string. Number: a number. Order: all item ids in the player's order.
 // Match: an object { leftId: rightId }. Fill in the blanks: an array of strings, one per blank.
 function normalizeAnswer(q, raw) {
-  if (!takesAnswer(q)) return bad('not_accepting', 'Answers are not open right now.');
+  if (!takesAnswer(q)) return bad('not_accepting', 'الإجابات غير متاحة الآن.');
   if (isChoice(q)) {
     const selected = cleanSelection(q, raw);
-    if (selected.length === 0) return bad('empty_selection', 'Choose an answer.');
-    if (!q.multiple && selected.length > 1) return bad('too_many', 'Choose only one answer.');
+    if (selected.length === 0) return bad('empty_selection', 'اختر إجابة.');
+    if (!q.multiple && selected.length > 1) return bad('too_many', 'اختر إجابة واحدة فقط.');
     return { value: selected };
   }
   if (q.type === 'text') {
-    if (typeof raw !== 'string') return bad('invalid_answer', 'Type an answer.');
+    if (typeof raw !== 'string') return bad('invalid_answer', 'اكتب إجابة.');
     const value = raw.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (value === '') return bad('empty_selection', 'Type an answer.');
+    if (value === '') return bad('empty_selection', 'اكتب إجابة.');
     return { value: Array.from(value).slice(0, MAX_TYPED).join('') };
   }
   if (q.type === 'number') {
     const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(',', '.')) : NaN;
     const { min, max } = q.number;
     if (!Number.isFinite(n)) return bad('invalid_answer', 'Enter a number.');
-    if (n < min || n > max) return bad('invalid_answer', `Enter a number from ${min} to ${max}.`);
+    if (n < min || n > max) return bad('invalid_answer', `اكتب رقمًا من ${min} إلى ${max}.`);
     return { value: n };
   }
   if (q.type === 'order') {
     const ids = Array.isArray(raw) ? raw : null;
     const valid = new Set(q.items.map((i) => i.id));
-    if (!ids || ids.length !== valid.size || new Set(ids).size !== ids.length || !ids.every((id) => valid.has(id))) return bad('invalid_answer', 'Put every item in an order.');
+    if (!ids || ids.length !== valid.size || new Set(ids).size !== ids.length || !ids.every((id) => valid.has(id))) return bad('invalid_answer', 'رتّب جميع العناصر.');
     return { value: ids };
   }
   if (q.type === 'match') {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad('invalid_answer', 'Match the items.');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad('invalid_answer', 'طابق العناصر.');
     const valid = new Set(q.left.map((i) => i.id));
     const value = {};
     for (const [k, v] of Object.entries(raw)) {
       if (valid.has(k) && typeof v === 'string' && valid.has(v)) value[k] = v;
     }
-    if (Object.keys(value).length === 0) return bad('empty_selection', 'Match at least one pair.');
+    if (Object.keys(value).length === 0) return bad('empty_selection', 'طابق زوجًا واحدًا على الأقل.');
     return { value };
   }
   if (q.type === 'fill') {
-    if (!Array.isArray(raw) || raw.length !== q.blanks.length) return bad('invalid_answer', 'Fill in the blanks.');
+    if (!Array.isArray(raw) || raw.length !== q.blanks.length) return bad('invalid_answer', 'املأ الفراغات.');
     const value = raw.map((x) => (typeof x === 'string' ? Array.from(x.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, MAX_TYPED).join('') : ''));
-    if (value.every((x) => x === '')) return bad('empty_selection', 'Fill in at least one blank.');
+    if (value.every((x) => x === '')) return bad('empty_selection', 'املأ فراغًا واحدًا على الأقل.');
     return { value };
   }
-  return bad('invalid_answer', 'This answer is not valid.');
+  return bad('invalid_answer', 'هذه الإجابة غير صالحة.');
 }
 
 // How right an answer is, from 0 to 1. Polls and information slides have no right answer (always 0).
@@ -172,16 +172,17 @@ function timeFactor(question, ms, timeWeight) {
 }
 
 function questionPoints(question, value, ms, timeWeight = 0) {
-  return fractionCorrect(question, value) * question.weight * timeFactor(question, ms, timeWeight);
+  return fractionCorrect(question, value) * question.weight * 1000 * timeFactor(question, ms, timeWeight);
 }
 
 function totalWeight(questions) {
-  return questions.reduce((sum, q) => sum + q.weight, 0);
+  return questions.reduce((sum, q) => sum + q.weight * 1000, 0);
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // points: sum of points so far; percent: share of the maximum possible (all weights), 0 to 100.
+// The internal unit is 1/1000 of a weight point, so 10 becomes 10,000 and partial scores remain exact.
 function summarize(points, questions) {
   const max = totalWeight(questions);
   return { points: round2(points), maxPoints: max, percent: max > 0 ? round2((points / max) * 100) : 0 };

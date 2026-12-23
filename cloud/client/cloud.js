@@ -104,11 +104,11 @@
     function post(action, body, ack, after) {
       api('POST', '/api/rt/play/' + action, body).then(function (r) {
         var d = r.data || { ok: false, error: 'server_error' };
-        if (r.status >= 500 || r.status === 0) d = { ok: false, error: 'server_error', message: 'Something went wrong.' };
-        if (r.status === 429) d = { ok: false, error: 'rate_limited', message: 'Too many attempts. Try again in a moment.' };
+        if (r.status >= 500 || r.status === 0) d = { ok: false, error: 'server_error', message: 'حدث خطأ ما.' };
+        if (r.status === 429) d = { ok: false, error: 'rate_limited', message: 'محاولات كثيرة. حاول مرة أخرى بعد قليل.' };
         if (after) after(d);
         if (ack) ack(d);
-      }).catch(function () { if (ack) ack({ ok: false, error: 'server_error', message: 'The server could not be reached.' }); });
+      }).catch(function () { if (ack) ack({ ok: false, error: 'server_error', message: 'تعذّر الوصول إلى الخادم.' }); });
     }
 
     s.emit = function (ev, payload, ack) {

@@ -77,7 +77,7 @@ test('a quiz needs 1 to 100 questions', () => {
   assert.ok(problems(quiz({ questions: [] })).some((e) => e.field === 'questions'));
   assert.ok(problems(quiz({ questions: undefined })).some((e) => e.field === 'questions'));
   ok(quiz({ questions: Array.from({ length: LIMITS.questions.max }, () => mcq()) }));
-  assert.match(messages(quiz({ questions: Array.from({ length: 101 }, () => mcq()) }))[0], /at most 100/);
+  assert.match(messages(quiz({ questions: Array.from({ length: 101 }, () => mcq()) }))[0], /100 سؤال كحد أقصى/);
 });
 
 test('input that is not an object is rejected', () => {
@@ -86,36 +86,36 @@ test('input that is not an object is rejected', () => {
 
 test('question text is required and is cleaned of scripts', () => {
   for (const text of ['', '<p><br></p>', '<p> </p>', undefined, null]) {
-    assert.match(messages(quiz({ questions: [mcq({ text })] }))[0], /Question 1: enter the question text/);
+    assert.match(messages(quiz({ questions: [mcq({ text })] }))[0], /السؤال 1: اكتب نص السؤال\./);
   }
   const t = ok(quiz({ questions: [mcq({ text: '<p>Safe<script>alert(1)</script></p>' })] }));
   assert.equal(t.questions[0].text, '<p>Safe</p>');
 });
 
 test('question type must be one of the known types', () => {
-  assert.match(messages(quiz({ questions: [mcq({ type: 'essay' })] }))[0], /choose a question type/);
+  assert.match(messages(quiz({ questions: [mcq({ type: 'essay' })] }))[0], /السؤال 1: اختر نوعًا للسؤال\./);
 });
 
 test('multiple choice: 2 to 6 answers, each with text', () => {
   const one = [{ id: 'a', text: '<p>x</p>', correct: true }];
-  assert.match(messages(quiz({ questions: [mcq({ answers: one })] }))[0], /between 2 and 6 answers/);
+  assert.match(messages(quiz({ questions: [mcq({ answers: one })] }))[0], /السؤال 1: استخدم من 2 إلى 6 إجابات\./);
   const seven = Array.from({ length: 7 }, (_, i) => ({ id: `a${i}`, text: '<p>x</p>', correct: i === 0 }));
-  assert.match(messages(quiz({ questions: [mcq({ answers: seven })] }))[0], /between 2 and 6 answers/);
+  assert.match(messages(quiz({ questions: [mcq({ answers: seven })] }))[0], /السؤال 1: استخدم من 2 إلى 6 إجابات\./);
   assert.equal(ok(quiz({ questions: [mcq({ answers: seven.slice(0, 6) })] })).questions[0].answers.length, 6);
   const blank = [{ id: 'a', text: '<p>x</p>', correct: true }, { id: 'b', text: '<p><br></p>', correct: false }];
-  assert.match(messages(quiz({ questions: [mcq({ answers: blank })] }))[0], /Question 1, answer 2: enter the answer text/);
+  assert.match(messages(quiz({ questions: [mcq({ answers: blank })] }))[0], /السؤال 1، الإجابة 2: اكتب نص الإجابة أو أضف صورة\./);
 });
 
 test('multiple choice: at least one correct answer, several are allowed', () => {
   const none = [{ id: 'a', text: '<p>x</p>', correct: false }, { id: 'b', text: '<p>y</p>', correct: false }];
-  assert.match(messages(quiz({ questions: [mcq({ answers: none })] }))[0], /mark at least one answer as correct/);
+  assert.match(messages(quiz({ questions: [mcq({ answers: none })] }))[0], /السؤال 1: علّم إجابة واحدة على الأقل كصحيحة\./);
   const many = [{ id: 'a', text: '<p>x</p>', correct: true }, { id: 'b', text: '<p>y</p>', correct: true }, { id: 'c', text: '<p>z</p>', correct: false }];
   assert.equal(ok(quiz({ questions: [mcq({ answers: many })] })).questions[0].answers.filter((a) => a.correct).length, 2);
 });
 
 test('"correct" only counts when it is exactly true', () => {
   const sneaky = [{ id: 'a', text: '<p>x</p>', correct: 'true' }, { id: 'b', text: '<p>y</p>', correct: 1 }];
-  assert.match(messages(quiz({ questions: [mcq({ answers: sneaky })] }))[0], /mark at least one answer/);
+  assert.match(messages(quiz({ questions: [mcq({ answers: sneaky })] }))[0], /علّم إجابة واحدة على الأقل كصحيحة/);
 });
 
 test('answer text is cleaned of scripts', () => {
@@ -135,14 +135,14 @@ test('true/false: exactly one answer must be correct', () => {
   const both = tf('true', { answers: [{ id: 'true', correct: true }, { id: 'false', correct: true }] });
   const neither = tf('true', { answers: [{ id: 'true', correct: false }, { id: 'false', correct: false }] });
   for (const q of [both, neither, tf('true', { answers: undefined })]) {
-    assert.match(messages(quiz({ questions: [q] }))[0], /choose whether the correct answer is True or False/);
+    assert.match(messages(quiz({ questions: [q] }))[0], /حدّد ما إذا كانت الإجابة الصحيحة «صح» أم «خطأ»\./);
   }
 });
 
 test('time limit: whole seconds from 5 to 300, default 20', () => {
   for (const v of [5, 20, 300, '15']) assert.equal(ok(quiz({ questions: [mcq({ timeLimitSec: v })] })).questions[0].timeLimitSec, Number(v));
   for (const v of [4, 301, 0, -5, 10.5, 'abc', null, NaN, '1e2']) {
-    assert.match(messages(quiz({ questions: [mcq({ timeLimitSec: v })] }))[0], /time limit must be a whole number of seconds from 5 to 300/, String(v));
+    assert.match(messages(quiz({ questions: [mcq({ timeLimitSec: v })] }))[0], /يجب أن يكون الحد الزمني عددًا صحيحًا من الثواني من 5 إلى 300\./, String(v));
   }
 });
 
@@ -151,7 +151,7 @@ test('weight: whole number from 1 to 1000, default 10', () => {
   assert.equal(ok(quiz({ questions: [mcq({ weight: 1000 })] })).questions[0].weight, 1000);
   assert.equal(ok(quiz({ questions: [mcq({ weight: '25' })] })).questions[0].weight, 25);
   for (const v of [0, -1, 1001, 2.5, 'x', null]) {
-    assert.match(messages(quiz({ questions: [mcq({ weight: v })] }))[0], /weight must be a whole number from 1 to 1000/, String(v));
+    assert.match(messages(quiz({ questions: [mcq({ weight: v })] }))[0], /يجب أن يكون الوزن عددًا صحيحًا من 1 إلى 1000\./, String(v));
   }
 });
 
@@ -174,8 +174,8 @@ test('all problems are reported together, and mention the question number', () =
   assert.ok(errors.length >= 4);
   assert.ok(errors.some((e) => e.field === 'title'));
   assert.ok(errors.some((e) => e.field === 'language'));
-  assert.ok(errors.some((e) => e.question === 1 && /Question 1/.test(e.message)));
-  assert.ok(errors.some((e) => e.question === 3 && /Question 3/.test(e.message)));
+  assert.ok(errors.some((e) => e.question === 1 && /السؤال 1/.test(e.message)));
+  assert.ok(errors.some((e) => e.question === 3 && /السؤال 3/.test(e.message)));
 });
 
 test('unknown fields are dropped', () => {
@@ -198,8 +198,8 @@ test('createdAt is kept only when it is a valid date', () => {
 test('assertValidTemplate throws a 400 error with the details', () => {
   assert.throws(
     () => assertValidTemplate({ title: '', questions: [] }),
-    (err) => err.status === 400 && Array.isArray(err.details) && err.details.length === 2 && /2 problems/.test(err.message)
+    (err) => err.status === 400 && Array.isArray(err.details) && err.details.length === 2 && /يحتوي الاختبار على 2 مشكلات\./.test(err.message)
   );
-  assert.throws(() => assertValidTemplate({ title: 'X', questions: [] }), (err) => /Add at least one question/.test(err.message));
+  assert.throws(() => assertValidTemplate({ title: 'X', questions: [] }), (err) => /أضف سؤالًا واحدًا على الأقل\./.test(err.message));
   assert.equal(assertValidTemplate(quiz()).title, 'Geography');
 });

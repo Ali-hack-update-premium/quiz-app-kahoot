@@ -4,7 +4,7 @@
   const { api, el, formatDate, renderHeader } = window.Admin;
   const enc = encodeURIComponent;
   const $ = (id) => document.getElementById(id);
-  const PHASES = { lobby: 'Waiting for players', intro: 'Running', answering: 'Running', reveal: 'Running', finished: 'Finished' };
+  const PHASES = { lobby: 'بانتظار اللاعبين', intro: 'جارية', answering: 'جارية', reveal: 'جارية', finished: 'منتهية' };
 
   function message(text) {
     $('message').textContent = text || '';
@@ -30,14 +30,14 @@
             el(
               'div',
               { class: 'row-actions' },
-              el('a', { class: 'btn small', href: `/admin/session.html?code=${enc(s.code)}` }, 'Open'),
+              el('a', { class: 'btn small', href: `/admin/session.html?code=${enc(s.code)}` }, 'فتح'),
               el(
                 'button',
                 {
                   class: 'btn secondary small danger',
                   type: 'button',
                   onclick: async () => {
-                    if (!confirm(`Close the session “${s.quizTitle}” (${s.code})? Players are sent away.`)) return;
+                    if (!confirm(`هل تريد إغلاق جلسة «${s.quizTitle}» (${s.code})؟ سيتم إنهاء جلسة اللاعبين.`)) return;
                     try {
                       await api('DELETE', `/api/admin/sessions/${enc(s.code)}`);
                       await load();
@@ -46,7 +46,7 @@
                     }
                   },
                 },
-                'Close'
+                'إغلاق'
               )
             )
           )
@@ -67,7 +67,7 @@
           el('td', { class: 'muted' }, formatDate(s.startedAt)),
           el('td', { class: 'hide-narrow muted' }, formatDate(s.endedAt)),
           el('td', {}, String(s.playerCount)),
-          el('td', {}, el('div', { class: 'row-actions' }, el('a', { class: 'btn secondary small', href: `/admin/session-result.html?name=${enc(s.sessionName)}` }, 'Results')))
+          el('td', {}, el('div', { class: 'row-actions' }, el('a', { class: 'btn secondary small', href: `/admin/session-result.html?name=${enc(s.sessionName)}` }, 'النتائج')))
         )
       )
     );

@@ -14,14 +14,14 @@ router.post(
   (req, res, next) => {
     upload.single('file')(req, res, (err) => {
       if (!err) return next();
-      if (err.code === 'LIMIT_FILE_SIZE') return next(fail(413, 'The video is too large. The maximum size is 40 MB.'));
-      return next(fail(400, 'Upload failed. Send exactly one video in the "file" field.'));
+      if (err.code === 'LIMIT_FILE_SIZE') return next(fail(413, 'الفيديو كبير جدًا. الحد الأقصى 40 ميغابايت.'));
+      return next(fail(400, 'فشل الرفع. أرسل فيديو واحدًا فقط في الحقل "file".'));
     });
   },
   (req, res) => {
-    if (!req.file) throw fail(400, 'Choose a video file to upload.');
+    if (!req.file) throw fail(400, 'اختر ملف فيديو لرفعه.');
     const fileName = backgrounds.saveVideo(req.file.buffer);
-    if (!fileName) throw fail(400, 'Only MP4 or WebM videos are allowed.');
+    if (!fileName) throw fail(400, 'يُسمح فقط بفيديوهات MP4 أو WebM.');
     backgrounds.pruneOrphans();
     res.status(201).json({ file: fileName, url: `/backgrounds/${fileName}` });
   }

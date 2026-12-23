@@ -24,17 +24,16 @@
 
   function showEnd() {
     if (view) view.destroy();
-    const lang = quiz.language;
     const box = document.createElement('div');
     box.className = 'pv-end';
-    box.setAttribute('dir', window.I18n.dirOf(lang));
-    box.setAttribute('lang', lang);
+    box.setAttribute('dir', 'rtl');
+    box.setAttribute('lang', 'ar');
     const title = document.createElement('h2');
-    title.textContent = window.I18n.t(lang, 'finished');
+    title.textContent = window.I18n.t('ar', 'finished');
     const again = document.createElement('button');
     again.type = 'button';
     again.className = 'btn';
-    again.textContent = window.I18n.t(lang, 'restart');
+    again.textContent = window.I18n.t('ar', 'restart');
     again.addEventListener('click', () => show(0));
     box.append(title, again);
     $('pv-view').replaceChildren(box);
@@ -48,7 +47,7 @@
     const host = document.createElement('div');
     $('pv-view').replaceChildren(host);
     view = window.QuestionView.create(host, {
-      lang: quiz.language,
+      lang: 'ar',
       // In a preview every answer counts as "everyone has answered", so the correct answers are shown right away.
       onSubmit: () => view.reveal(),
     });
@@ -62,24 +61,25 @@
     $('pv-replay').addEventListener('click', () => show(index));
     updateButtons();
 
-    if (!name) return message('No quiz was chosen. Open the preview from the quiz list or the designer.');
+    if (!name) return message('لم يتم اختيار اختبار. افتح المعاينة من قائمة الاختبارات أو من المصمّم.');
     let res;
     try {
       res = await fetch(`/api/admin/templates/${encodeURIComponent(name)}/player-view`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     } catch {
-      return message('Could not reach the server.');
+      return message('تعذّر الوصول إلى الخادم.');
     }
-    if (res.status === 401) return void (location.href = '/quiz-app/admin/login.html');
+    if (res.status === 401) return void (location.href = '/quiz-app-kahoot/admin/login.html');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return message(data.error || 'This quiz could not be opened.');
+    if (!res.ok) return message(data.error || 'تعذّر فتح هذا الاختبار.');
 
     quiz = data;
-    document.title = `Preview: ${quiz.title}`;
+    document.title = `معاينة: ${quiz.title}`;
     $('pv-title').textContent = quiz.title;
-    document.documentElement.lang = 'en';
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
     // The quiz's own background, or the default one from the theme.
     if (quiz.background) $('stage').style.setProperty('--quiz-background', `url("${window.QUIZ_WORKER || ''}${quiz.background}")`);
-    if (quiz.questions.length === 0) return message(window.I18n.t(quiz.language, 'noQuestions'));
+    if (quiz.questions.length === 0) return message(window.I18n.t('ar', 'noQuestions'));
     show(0);
   }
 

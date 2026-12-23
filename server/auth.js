@@ -44,7 +44,7 @@ function isValidToken(token) {
 function requireAdmin(req, res, next) {
   if (isValidToken(req.signedCookies && req.signedCookies[COOKIE])) return next();
   if (req.accepts(['html', 'json']) === 'html' && req.method === 'GET') return res.redirect('/admin/login.html');
-  return res.status(401).json({ error: 'Not authorized' });
+  return res.status(401).json({ error: 'غير مصرَّح' });
 }
 
 // Used by Socket.IO handshakes: pass the raw Cookie header.
@@ -61,13 +61,13 @@ const router = express.Router();
 router.post('/login', express.json(), async (req, res) => {
   const ip = ipOf(req);
   const wait = isLocked(ip);
-  if (wait) return res.status(429).json({ error: `Too many attempts. Try again in ${Math.ceil(wait / 60)} min.` });
+  if (wait) return res.status(429).json({ error: `محاولات كثيرة. حاول مرة أخرى بعد ${Math.ceil(wait / 60)} دقيقة.` });
 
   const ok = verifyPassword(req.body && req.body.password, config.adminPasswordHash);
   if (!ok) {
     recordFail(ip);
     await new Promise((r) => setTimeout(r, 400)); // slow down guessing
-    return res.status(401).json({ error: 'Wrong password' });
+    return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   }
   attempts.delete(ip);
   const token = crypto.randomBytes(32).toString('hex');
