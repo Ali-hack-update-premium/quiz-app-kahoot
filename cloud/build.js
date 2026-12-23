@@ -11,7 +11,7 @@ const DEFAULTS = {
   SUPABASE_KEY: 'PUT-THE-SECRET-KEY-HERE', // sb_secret_... (or the service_role key)
   ADMIN_PASSWORD: 'change-me',
   SECRET: 'any-long-random-text',
-  PAGES_URL: 'https://mostafahossameldin.github.io/quiz-app',
+  PAGES_URL: 'https://ali-hack-update-premium.github.io/quiz-app-kahoot',
   WORKER_URL: 'https://throbbing-mud-2fb5.most2be.workers.dev',
   SESSION_HOURS: 12,
   POLL_MS: 2000,
