@@ -65,6 +65,11 @@ async function loadFull(code) {
 const newRev = () => randomHex(6);
 const stateOf = (session) => JSON.stringify(session.snapshot());
 
+// "<player>:<question>" of every stored answer. Players who left are included: leaving moves a player to
+// session.leftPlayers, and that must not look like their answers were dropped.
+const everyone = (session) => [...session.players.values(), ...session.leftPlayers];
+const answerKeys = (session) => new Set(everyone(session).flatMap((p) => [...p.answers.keys()].map((q) => `${p.id}:${q}`)));
+
 // Remember how things looked, run the action, then write the differences.
 function track(row, session) {
   return {
@@ -72,7 +77,7 @@ function track(row, session) {
     rev: row.rev,
     players: new Map([...session.players.values()].map((p) => [p.id, JSON.stringify(p.avatar)])),
     left: new Set(session.leftPlayers.map((p) => p.id)),
-    answers: new Set([...session.players.values()].flatMap((p) => [...p.answers.keys()].map((q) => `${p.id}:${q}`))),
+    answers: answerKeys(session),
   };
 }
 
@@ -80,12 +85,11 @@ async function persist(row, session, before, { bump = false } = {}) {
   const code = row.code;
   let changed = bump;
   // answers: new ones are inserted, ones dropped by "start this question again" are deleted
-  const now = new Set();
+  const now = answerKeys(session);
   const inserts = [];
   for (const p of session.players.values()) {
     for (const [q, a] of p.answers) {
       const k = `${p.id}:${q}`;
-      now.add(k);
       if (!before.answers.has(k)) inserts.push({ code, player_id: p.id, qidx: q, value: a.selected, at: a.at, ms: a.ms });
     }
   }
