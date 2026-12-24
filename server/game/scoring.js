@@ -172,17 +172,16 @@ function timeFactor(question, ms, timeWeight) {
 }
 
 function questionPoints(question, value, ms, timeWeight = 0) {
-  return fractionCorrect(question, value) * question.weight * 1000 * timeFactor(question, ms, timeWeight);
+  return fractionCorrect(question, value) * question.weight * timeFactor(question, ms, timeWeight);
 }
 
 function totalWeight(questions) {
-  return questions.reduce((sum, q) => sum + q.weight * 1000, 0);
+  return questions.reduce((sum, q) => sum + q.weight, 0);
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // points: sum of points so far; percent: share of the maximum possible (all weights), 0 to 100.
-// The internal unit is 1/1000 of a weight point, so 10 becomes 10,000 and partial scores remain exact.
 function summarize(points, questions) {
   const max = totalWeight(questions);
   return { points: round2(points), maxPoints: max, percent: max > 0 ? round2((points / max) * 100) : 0 };

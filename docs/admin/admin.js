@@ -61,6 +61,9 @@
     return node;
   }
 
+  // Point values are enlarged in the UI only; scoring and stored data stay unchanged.
+  const displayPoints = (value) => Math.round((Number(value) || 0) * 1000);
+
   // dd/mm/yyyy - hh:mm everywhere (see shared/datetime.js)
   const formatDate = (iso) => window.DateTime.format(iso);
 
@@ -91,5 +94,5 @@
     );
   }
 
-  window.Admin = { api, ApiError, el, formatDate, renderHeader, LANGUAGE_NAMES };
+  window.Admin = { api, ApiError, el, formatDate, displayPoints, renderHeader, LANGUAGE_NAMES };
 })();

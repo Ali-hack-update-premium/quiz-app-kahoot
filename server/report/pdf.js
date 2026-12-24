@@ -43,6 +43,7 @@ function buildPdf(report, brand = {}) {
   const lang = 'ar';
   const rtl = true;
   const t = (key, vars) => I18n.t('ar', key, vars);
+  const displayPoints = (value) => Math.round((Number(value) || 0) * 1000);
   const accent = /^#[0-9a-f]{6}$/i.test(brand.accent || '') ? brand.accent : '#5b4bdb';
 
   const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, autoFirstPage: true, info: { Title: cleanText(`${report.quiz.title} - ${key ? I18n.t(lang, 'answerKeyTitle') : report.player.name}`), Author: cleanText(brand.appName || 'اختبار'), Language: lang } });
@@ -109,7 +110,7 @@ function buildPdf(report, brand = {}) {
     ? [
         [t('reportQuiz'), report.quiz.title],
         [t('answerKeyQuestions'), String(report.questions.filter((q) => q.type !== 'info').length)],
-        [t('answerKeyPoints'), String(Math.round(scoredQuestions.reduce((sum, q) => sum + q.weight, 0) * 100) / 100)],
+        [t('answerKeyPoints'), String(displayPoints(scoredQuestions.reduce((sum, q) => sum + q.weight, 0)))],
       ]
     : [
         [t('reportQuiz'), report.quiz.title],
@@ -133,7 +134,7 @@ function buildPdf(report, brand = {}) {
   }
   // score box
   if (!key) {
-    const scoreText = `${p.percent}%   ·   ${t('pointsOf', { n: p.points, max: p.maxPoints })}`;
+    const scoreText = `${p.percent}%   ·   ${t('pointsOf', { n: displayPoints(p.points), max: displayPoints(p.maxPoints) })}`;
     const sc = para(`${t('reportScore')}: ${scoreText}`, { size: 16, bold: true, width: W - 24 });
     ensure(sc.height + 20);
     doc.save().roundedRect(M, y, W, sc.height + 16, 6).fillAndStroke(COLORS.soft, COLORS.line).restore();
@@ -168,7 +169,7 @@ function buildPdf(report, brand = {}) {
     const head = para(q.text, { size: 12, bold: true, width: W - 90 - numW, x: 0 });
     const kind = key ? COLORS.muted : q.points >= q.weight ? COLORS.green : q.points > 0 ? COLORS.orange : COLORS.red;
     const scored = q.type !== 'poll' && q.type !== 'info';
-    const pts = L.wrap(q.type === 'info' ? ' ' : scored ? (key ? t('pointsShort', { n: q.weight }) : t('pointsOf', { n: q.points, max: q.weight })) : t('reportPoll'), { size: 10, bold: true, maxWidth: 140, rtl })[0];
+    const pts = L.wrap(q.type === 'info' ? ' ' : scored ? (key ? t('pointsShort', { n: displayPoints(q.weight) }) : t('pointsOf', { n: displayPoints(q.points), max: displayPoints(q.weight) })) : t('reportPoll'), { size: 10, bold: true, maxWidth: 140, rtl })[0];
     const status = q.type === 'info' ? t('reportInfoSlide') : key ? '' : !q.played ? t('notPlayed') : !q.answered ? t('notAnswered') : '';
     const note = [q.hasVideo ? t('reportVideoQuestion') : '', status].filter(Boolean).join('  ·  ');
     const rows = answerRows(q, t, key).map(({ a, label }) => {

@@ -2,7 +2,7 @@
 // The server decides everything; this page draws the admin state it receives (over the admin socket) and sends button presses.
 (function () {
   'use strict';
-  const { api, el, renderHeader } = window.Admin;
+  const { api, el, displayPoints, renderHeader } = window.Admin;
   const I = window.I18n;
   const A = window.Avatar;
   const $ = (id) => document.getElementById(id);
@@ -163,7 +163,7 @@
     const final = state.phase === 'finished';
     const nodes = new Map(
       rows.map((r) => {
-        const li = el('li', { class: `lb-row${final && r.rank <= 3 ? ` top${r.rank}` : ''}` }, el('span', { class: 'lb-rank' }, String(doAnimate ? r.prevRank ?? r.rank : r.rank)), el('span', { class: 'lb-avatar' }, avatarNode(r.avatar, 40)), el('span', { class: 'lb-name' }, r.name), el('span', { class: 'lb-points' }, final ? `${r.percent}% · ${t('pointsShort', { n: r.points })}` : t('pointsShort', { n: r.points })));
+        const li = el('li', { class: `lb-row${final && r.rank <= 3 ? ` top${r.rank}` : ''}` }, el('span', { class: 'lb-rank' }, String(doAnimate ? r.prevRank ?? r.rank : r.rank)), el('span', { class: 'lb-avatar' }, avatarNode(r.avatar, 40)), el('span', { class: 'lb-name' }, r.name), el('span', { class: 'lb-points' }, final ? `${r.percent}% · ${t('pointsShort', { n: displayPoints(r.points) })}` : t('pointsShort', { n: displayPoints(r.points) })));
         return [r, li];
       })
     );

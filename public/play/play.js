@@ -34,6 +34,8 @@
     lastKey: '',
   };
   const t = (key, vars) => I.t('ar', key, vars);
+  // Enlarge displayed points only; server scoring and percentages remain unchanged.
+  const displayPoints = (value) => Math.round((Number(value) || 0) * 1000);
 
   // ---------- small helpers
 
@@ -556,7 +558,7 @@
       const box = h('span', 'lb-avatar');
       box.append(avatarNode(row.avatar, 40));
       return box;
-    })(), h('span', 'lb-name', row.isMe ? `${row.name} (${t('you')})` : row.name), h('span', 'lb-points', t('pointsShort', { n: row.points })));
+    })(), h('span', 'lb-name', row.isMe ? `${row.name} (${t('you')})` : row.name), h('span', 'lb-points', t('pointsShort', { n: displayPoints(row.points) })));
     return li;
   }
 
@@ -620,7 +622,7 @@
     const kind = L.resultKind(state.reveal);
     const result = h('div', `result-banner ${kind}`);
     result.append(h('div', 'big', t(L.RESULT_KEYS[kind])));
-    if (kind === 'correct' || kind === 'partial') result.append(h('div', '', t('pointsEarned', { n: state.reveal.myPoints })));
+    if (kind === 'correct' || kind === 'partial') result.append(h('div', '', t('pointsEarned', { n: displayPoints(state.reveal.myPoints) })));
     const change = L.rankChange(state.me);
     const arrow = change.dir === 'up' ? ' ▲' : change.dir === 'down' ? ' ▼' : '';
     result.append(h('div', 'sub', t('youAreRank', { n: state.me.rank }) + arrow));
@@ -631,7 +633,7 @@
     setHeader({ feedback: false, exit: true });
     const card = h('div', 'card final-card');
     card.append(h('h1', '', t('finalResults')), avatarNode(state.me.avatar, 96), h('div', 'name-big', state.me.name));
-    card.append(h('div', 'muted', t('yourScore')), h('div', 'score', `${state.me.percent}%`), h('div', 'muted', `${t('pointsShort', { n: state.me.points })} · ${t('youAreRank', { n: state.me.rank })}`));
+    card.append(h('div', 'muted', t('yourScore')), h('div', 'score', `${state.me.percent}%`), h('div', 'muted', `${t('pointsShort', { n: displayPoints(state.me.points) })} · ${t('youAreRank', { n: state.me.rank })}`));
     const actions = h('div', 'final-actions');
     const pdf = h('button', 'btn large block', t('downloadPdf'));
     pdf.type = 'button';

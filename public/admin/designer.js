@@ -128,7 +128,7 @@
       el('span', { class: 'badge' }, M.TYPE_LABELS[q.type] || q.type),
       el('span', { class: 'q-summary' }, htmlToText(q.text) || 'سؤال جديد'),
       problems.length ? el('span', { class: 'badge bad', title: problems.join('\n') }, 'غير مكتمل') : null,
-      el('span', { class: 'q-meta' }, q.type === 'info' ? 'بدون نقاط' : M.UNSCORED.includes(q.type) ? `${q.timeLimitSec} ث · بدون نقاط` : `${q.timeLimitSec} ث · ${q.weight} نقطة`),
+      el('span', { class: 'q-meta' }, q.type === 'info' ? 'بدون نقاط' : M.UNSCORED.includes(q.type) ? `${q.timeLimitSec} ث · بدون نقاط` : `${q.timeLimitSec} ث · ${q.weight * 1000} نقطة`),
       el(
         'span',
         { class: 'q-tools' },
@@ -144,7 +144,7 @@
     const card = cards[i];
     if (!card) return;
     card.querySelector('.q-head').replaceWith(buildHeader(quiz.questions[i], i));
-    $('weight-total').textContent = `مجموع الأوزان: ${M.totalWeight(quiz)}`;
+    $('weight-total').textContent = `مجموع النقاط: ${M.totalWeight(quiz) * 1000}`;
   }
 
   function update(i, q, { rerender = true } = {}) {
@@ -154,12 +154,12 @@
     else refreshHeader(i);
   }
 
-  function numberField(label, value, { min, max, fallback, onValue }) {
-    const input = el('input', { type: 'number', min: String(min), max: String(max), step: '1', value: String(value) });
-    input.addEventListener('input', () => onValue(input.value === '' ? NaN : Number(input.value)));
+  function numberField(label, value, { min, max, fallback, onValue, displayScale = 1 }) {
+    const input = el('input', { type: 'number', min: String(min * displayScale), max: String(max * displayScale), step: String(displayScale), value: String(value * displayScale) });
+    input.addEventListener('input', () => onValue(input.value === '' ? NaN : Number(input.value) / displayScale));
     input.addEventListener('change', () => {
-      const fixed = M.clampInt(input.value, min, max, fallback);
-      input.value = String(fixed);
+      const fixed = M.clampInt(Number(input.value) / displayScale, min, max, fallback);
+      input.value = String(fixed * displayScale);
       onValue(fixed);
     });
     return el('label', { class: 'field' }, label, input);
@@ -483,7 +483,7 @@
         { class: 'q-row' },
         el('label', { class: 'field' }, 'نوع السؤال', typeSelect),
         q.type === 'info' ? null : numberField('الحد الزمني (بالثواني)', q.timeLimitSec, { min: M.LIMITS.timeLimitSec.min, max: M.LIMITS.timeLimitSec.max, fallback: M.LIMITS.timeLimitSec.default, onValue: (v) => { quiz.questions[i].timeLimitSec = v; markDirty(); refreshHeader(i); } }),
-        unscored ? el('p', { class: 'muted field' }, q.type === 'poll' ? 'الاستطلاع لا تُحتسب فيه نقاط.' : 'بدون نقاط.') : numberField('الوزن (النقاط)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
+        unscored ? el('p', { class: 'muted field' }, q.type === 'poll' ? 'الاستطلاع لا تُحتسب فيه نقاط.' : 'بدون نقاط.') : numberField('النقاط (×1000)', q.weight, { min: M.LIMITS.weight.min, max: M.LIMITS.weight.max, fallback: M.LIMITS.weight.default, displayScale: 1000, onValue: (v) => { quiz.questions[i].weight = v; markDirty(); refreshHeader(i); } })
       ),
       el('div', {}, el('span', { class: 'field-label' }, q.type === 'info' ? 'النص' : 'السؤال'), textHost, insertBlank),
       pictureField('صورة للسؤال', q.image || null, (file) => { quiz.questions[i].image = file; markDirty(); renderQuestions(); }),
@@ -499,7 +499,7 @@
     cards = quiz.questions.map((q, i) => el('article', { class: `q-card${i === openIndex ? ' open' : ''}` }, buildHeader(q, i), i === openIndex ? questionBody(q, i) : null));
     $('questions').replaceChildren(...cards);
     pendingEditors.forEach((create) => create()); // now that the cards are in the page
-    $('weight-total').textContent = `مجموع الأوزان: ${M.totalWeight(quiz)}`;
+    $('weight-total').textContent = `مجموع النقاط: ${M.totalWeight(quiz) * 1000}`;
     $('add-question').disabled = quiz.questions.length >= M.LIMITS.questions;
   }
 

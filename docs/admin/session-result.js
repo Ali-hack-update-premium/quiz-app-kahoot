@@ -1,7 +1,7 @@
 // A saved session: final ranking and how each question went. The full data is in the downloadable file.
 (function () {
   'use strict';
-  const { api, el, formatDate, renderHeader } = window.Admin;
+  const { api, el, formatDate, displayPoints, renderHeader } = window.Admin;
   const $ = (id) => document.getElementById(id);
   const name = new URLSearchParams(location.search).get('name') || '';
   const KINDS = { mcq: 'اختيار من متعدد', tf: 'صح / خطأ', text: 'اكتب الإجابة', number: 'رقم', order: 'ترتيب', match: 'مطابقة', fill: 'فراغات', poll: 'استطلاع', info: 'شريحة معلومات' };
@@ -18,7 +18,7 @@
       $('title').textContent = r.quizTitle;
       $('subtitle').textContent = `${formatDate(r.startedAt)} → ${formatDate(r.endedAt)}`;
       $('ranking').replaceChildren(
-        ...r.players.map((p) => el('tr', {}, el('td', {}, String(p.rank)), el('td', {}, p.name), el('td', {}, `${p.points} / ${p.maxPoints}`), el('td', {}, `${p.percent}%`)))
+        ...r.players.map((p) => el('tr', {}, el('td', {}, String(p.rank)), el('td', {}, p.name), el('td', {}, `${displayPoints(p.points)} / ${displayPoints(p.maxPoints)}`), el('td', {}, `${p.percent}%`)))
       );
       $('ranking-card').hidden = false;
       const questions = (r.quiz && r.quiz.questions) || [];
